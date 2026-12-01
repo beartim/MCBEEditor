@@ -55,6 +55,36 @@
     "valid": true
   },
   {
+    "id": "chunk-deepslate",
+    "command": "chunk regenerate deepslate 0 0",
+    "valid": true
+  },
+  {
+    "id": "chunk-deepslate-case-signed",
+    "command": "CHUNK REGENERATE DEEPSLATE -2147483648 2147483647",
+    "valid": true
+  },
+  {
+    "id": "chunk-deepslate-missing-z",
+    "command": "chunk regenerate deepslate 0",
+    "valid": false
+  },
+  {
+    "id": "chunk-deepslate-extra-arg",
+    "command": "chunk regenerate deepslate 0 0 0",
+    "valid": false
+  },
+  {
+    "id": "chunk-deepslate-overflow",
+    "command": "chunk regenerate deepslate 2147483648 0",
+    "valid": false
+  },
+  {
+    "id": "chunk-deepslate-noninteger",
+    "command": "chunk regenerate deepslate 0.5 0",
+    "valid": false
+  },
+  {
     "id": "daylock-example-012",
     "command": "daylock 1",
     "valid": true

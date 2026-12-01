@@ -29,6 +29,7 @@
 |  | `chunk query [维度 [区块X 区块Z]]` |  |
 |  | `chunk empty 维度 区块X 区块Z` |  |
 |  | `chunk regenerate 维度 区块X 区块Z` |  |
+|  | `chunk regenerate deepslate 区块X 区块Z` | 区块坐标必填。主世界区块须已有负索引子区块。删除地下子区块，填满 `Y=0` 基岩层并设置旧区块升级数据。 |
 | `daylock` | `daylock 0或1` | 0/1 必填，无隐式开关。 |
 | `effect` | `effect give 目标 状态效果ID或ALL [持续游戏刻 [原始等级]]` | give：600 游戏刻、原始等级 0；clear：效果默认 ALL；目标必填。 |
 |  | `effect clear 目标 [状态效果ID或ALL]` |  |

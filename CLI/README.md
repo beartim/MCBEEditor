@@ -248,5 +248,6 @@ python3 CLI/Tests/environment_smoke.py --fixture-tool CLI/build/native-tests/mcb
 - fill/setblock 每层 states 默认 NULL，末尾方块实体默认 preserve；提供模板时先用 states/NULL 占位。storage set 的 states 也可省略。
 - kill 省略末尾开关默认 0，仅跳过创造模式玩家；非创造玩家清零及非玩家删除保持不变。summon 的 NBT 默认 default，UniqueID 默认 Auto。
 - dimension/chunk/structure/time/weather 裸命令默认只读查询；time query 默认 daytime；tickingarea/query/list 默认列出 ALL。
+- `chunk regenerate deepslate 0 0` 在主世界的 `(0, 0)` 区块删除负索引子区块，填充 Y=0 基岩层并准备旧区块升级数据。该区块须已有负索引子区块。保存修改后，重新进入 Minecraft 并加载区块可触发地下地形生成。1.18.33 读档时可能覆盖 Y>0 的方块。
 - weather clear 自动变化默认 1；rain/thunder 依次默认 6000 游戏刻、1.0、1；tickingarea add 预加载默认 0。
 - Auto/NULL/default/preserve/empty 不区分大小写，ALL 仍必须大写。目标、维度、坐标及 storage 层号不推断，非交互结构文件接口的名称与 --file 仍必填。

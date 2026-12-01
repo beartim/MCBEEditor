@@ -4,17 +4,18 @@ public enum ChunkCommandKind
 {
     Query,
     Empty,
-    Regenerate
+    Regenerate,
+    RegenerateDeepslate
 }
 
 public sealed record ChunkCommandRequest(ChunkCommandKind Kind, int? Dimension, int? X, int? Z)
 {
-    public bool IsDestructive => Kind is ChunkCommandKind.Empty or ChunkCommandKind.Regenerate;
+    public bool IsDestructive => Kind is ChunkCommandKind.Empty or ChunkCommandKind.Regenerate or ChunkCommandKind.RegenerateDeepslate;
 }
 
 public static class ChunkCommandParser
 {
-    public const string Usage = "chunk\nchunk query [维度 [区块X 区块Z]]\nchunk empty 维度 区块X 区块Z\nchunk regenerate 维度 区块X 区块Z";
+    public const string Usage = "chunk\nchunk query [维度 [区块X 区块Z]]\nchunk empty 维度 区块X 区块Z\nchunk regenerate 维度 区块X 区块Z\nchunk regenerate deepslate 区块X 区块Z";
 
     public static ChunkCommandRequest Parse(string text, Func<string,int>? dimensionResolver = null)
     {
@@ -40,6 +41,9 @@ public static class ChunkCommandParser
         if (action is "empty" or "regenerate")
         {
             if (parts.Length != 5) throw new InvalidDataException("参数格式错误。\n" + Usage);
+            if (action == "regenerate" && parts[2].Equals("deepslate", StringComparison.OrdinalIgnoreCase))
+                return new ChunkCommandRequest(ChunkCommandKind.RegenerateDeepslate, 0,
+                    ParseCoordinate(parts[3], "区块 X"), ParseCoordinate(parts[4], "区块 Z"));
             return new ChunkCommandRequest(
                 action == "empty" ? ChunkCommandKind.Empty : ChunkCommandKind.Regenerate,
                 ParseDimension(parts[2], dimensionResolver),

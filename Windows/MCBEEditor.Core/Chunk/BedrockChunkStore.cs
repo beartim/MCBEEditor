@@ -31,6 +31,7 @@ public sealed record BedrockChunkSummary(
         }
     }
     public bool HasTerrain => SubChunkCount > 0 || HasLegacyTerrain;
+    public bool CanRegenerateDeepslate => Position.Dimension == (int)BedrockDimension.Overworld && MinimumSubChunkY < 0;
     public string DimensionText => Position.DimensionName;
     public int X => Position.X;
     public int Z => Position.Z;
@@ -76,6 +77,12 @@ public sealed record BedrockChunkRegenerateResult(
     int DeletedChunkRecordCount,
     int DeletedDigestCount,
     int DeletedActorCount);
+
+public sealed record BedrockDeepslateRegenerateResult(int DeletedSubChunkCount)
+{
+    public string Message(ChunkPosition position)
+        => $"已为主世界区块 ({position.X}, {position.Z}) 删除 {DeletedSubChunkCount} 条负索引子区块记录并填充 Y=0 基岩层。请重新进入 Minecraft 并加载该区块以触发地下地形升级。";
+}
 
 public sealed record BedrockChunkCopyResult(
     int CopiedRecordCount,
@@ -334,6 +341,99 @@ public sealed class BedrockChunkStore
             chunkRecords.Count,
             actorRecords.DigestKeys.Count,
             actorRecords.ActorKeys.Count);
+    }
+
+    public BedrockDeepslateRegenerateResult RegenerateDeepslate(ChunkPosition position)
+    {
+        if (position.Dimension != (int)BedrockDimension.Overworld)
+            throw new NotSupportedException("重新生成 Y<0 只支持主世界区块");
+        var records = StandardRecordsAt(position, includeValues: true).Where(record =>
+            record.Parsed.RecordType == ChunkRecordType.SubChunk
+                ? record.Key.Length is 10 or 14
+                : record.Key.Length is 9 or 13).ToArray();
+        var subChunks = records.Where(record => record.Parsed.RecordType == ChunkRecordType.SubChunk).ToArray();
+        var negative = subChunks.Where(record => record.Parsed.SubChunkIndex < 0).ToArray();
+        if (negative.Length == 0) throw new NotSupportedException("该区块没有负索引子区块");
+        var floorRecords = subChunks.Where(record => record.Parsed.SubChunkIndex == 0).ToArray();
+        var puts = new List<WorldDatabasePut>();
+        var deletes = negative.Select(record => record.Key).ToList();
+
+        // Match an observed palette when creating a missing or empty Y=0 subchunk.
+        // Bad data in a subchunk being deleted cannot prevent the edit.
+        var palette = ObservedPalette();
+        BedrockPaletteFormat ObservedPalette()
+        {
+            foreach (var record in subChunks.OrderBy(record => Math.Abs((int)(record.Parsed.SubChunkIndex ?? 0))))
+            {
+                if (record.Value is null) continue;
+                try
+                {
+                    var decoded = BedrockSubChunk.Decode(record.Value, record.Parsed.SubChunkIndex);
+                    var format = BedrockPaletteFormat.Detect(decoded.Storages
+                        .Where(storage => storage.PersistentKind == SubChunkStoragePersistentKind.Normal)
+                        .SelectMany(storage => storage.Palette));
+                    if (format is not null) return format;
+                }
+                catch (Exception ex) when (ex is InvalidDataException or EndOfStreamException or NotSupportedException) { }
+            }
+            return new BedrockPaletteFormat(false, 0x01120000);
+        }
+
+        if (floorRecords.Length == 0)
+        {
+            if (records.Any(record => record.Parsed.RecordType == ChunkRecordType.LegacyTerrain))
+                throw new NotSupportedException("该区块混有不能用于地下升级的 LegacyTerrain 数据");
+            var key = BedrockDbKey.SubChunk(position.X, position.Z, position.Dimension, 0);
+            var empty = new BedrockSubChunk(9, 0, [], []);
+            puts.Add(new WorldDatabasePut(key, empty.FillingBedrockFloor(palette).EncodePersistent()));
+        }
+        else
+        {
+            foreach (var record in floorRecords)
+            {
+                if (record.Value is not { } data) continue;
+                var floor = BedrockSubChunk.Decode(data, 0);
+                puts.Add(new WorldDatabasePut(record.Key, floor.FillingBedrockFloor(palette).EncodePersistent()));
+            }
+        }
+
+        // Make the chunk eligible for the pre-height-expansion upgrade. The
+        // generation stage and positive subchunks are kept for the game to load.
+        var versionKey = new BedrockDbKey(position, ChunkRecordType.Version, null).Encode();
+        puts.Add(new WorldDatabasePut(versionKey, [22]));
+        foreach (var record in records)
+        {
+            switch (record.Parsed.RecordType)
+            {
+                case ChunkRecordType.Data3D:
+                case ChunkRecordType.LegacyVersion:
+                case ChunkRecordType.GeneratedPreCavesAndCliffsBlending:
+                case ChunkRecordType.BlendingBiomeHeight:
+                case ChunkRecordType.MetadataHash:
+                case ChunkRecordType.BlendingData:
+                    deletes.Add(record.Key);
+                    break;
+                case ChunkRecordType.Version when !record.Key.AsSpan().SequenceEqual(versionKey):
+                    puts.Add(new WorldDatabasePut(record.Key, [22]));
+                    break;
+                case ChunkRecordType.BlockEntity when record.Value is { } data:
+                    var blockEntities = ConsecutiveNbtCodec.Decode(data);
+                    var kept = blockEntities.Where(entity =>
+                        BlockEntityCommandSpec.Coordinate(entity.Document.Root) is not { } p
+                        || p.Y > 0 || (p.X >> 4) != position.X || (p.Z >> 4) != position.Z).ToArray();
+                    if (kept.Length == 0 && blockEntities.Count != 0) deletes.Add(record.Key);
+                    else if (kept.Length < blockEntities.Count)
+                        puts.Add(new WorldDatabasePut(record.Key, kept.SelectMany(entity => entity.RawData).ToArray()));
+                    break;
+                case ChunkRecordType.LegacyBlockExtraData when record.Value is { } data:
+                    var extra = BedrockLegacyBlockExtraData.Decode(data);
+                    if (extra.Entries.RemoveAll(entry => entry.AbsoluteY == 0) > 0)
+                        puts.Add(new WorldDatabasePut(record.Key, extra.EncodePersistent()));
+                    break;
+            }
+        }
+        _database.ApplyBatch(puts, deletes, sync: true);
+        return new BedrockDeepslateRegenerateResult(negative.Length);
     }
 
     public BedrockRegionChunkMutationResult ClearRegion(int dimension, int minimumX, int minimumZ, int maximumX, int maximumZ)

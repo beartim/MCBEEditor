@@ -1001,13 +1001,21 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         await ConfirmAndExecuteMutationAsync(ChunkCommandKind.Regenerate, SelectedChunk.Position);
     }
 
+    private async void RegenerateDeepslate_Click(object sender, RoutedEventArgs e)
+    {
+        if (SelectedChunk is { CanRegenerateDeepslate: true } chunk)
+            await ConfirmAndExecuteMutationAsync(ChunkCommandKind.RegenerateDeepslate, chunk.Position);
+    }
+
     private async Task<string?> ConfirmAndExecuteMutationAsync(ChunkCommandKind kind, ChunkPosition position)
     {
         if (_document is null || _databaseBusy) return null;
-        var action = kind == ChunkCommandKind.Empty ? "清空为空气区块" : "重新生成区块";
-        var detail = kind == ChunkCommandKind.Empty
-            ? "将删除该坐标全部区块记录、digp 和对应 Actor，再写入最小空气区块元数据。"
-            : "将删除该坐标全部已知/未知区块记录、digp 和对应 Actor。Minecraft 下次加载时会按世界种子重新生成。";
+        var (action, detail) = kind switch
+        {
+            ChunkCommandKind.Empty => ("清空为空气区块", "将删除该坐标全部区块记录、digp 和对应 Actor，再写入最小空气区块元数据。"),
+            ChunkCommandKind.RegenerateDeepslate => ("重新生成 Y<0", "删除该区块的负索引子区块和 Y≤0 的方块实体，将 Y=0 的 16×16 方块填为基岩，并准备旧区块升级数据。重新进入游戏并加载区块可触发地下生成。1.18.33 读档时可能覆盖 Y>0 的方块。"),
+            _ => ("重新生成区块", "将删除该坐标全部已知/未知区块记录、digp 和对应 Actor。Minecraft 下次加载时会按世界种子重新生成。")
+        };
         if (!ConfirmCommandMutation(
             $"{action}：{position.DimensionName} ({position.X}, {position.Z})\n\n{detail}\n\n修改只会写入程序同级 Cache 的临时工作副本；源世界不会被修改。只有“导出 .mcworld”会持久化结果。")) return null;
 
@@ -1027,6 +1035,8 @@ public partial class MainWindow : Window, INotifyPropertyChanged
             {
                 using var database = document.OpenDatabase(readOnly: false);
                 var store = new BedrockChunkStore(database);
+                if (kind == ChunkCommandKind.RegenerateDeepslate)
+                    return store.RegenerateDeepslate(position).Message(position);
                 if (kind == ChunkCommandKind.Empty)
                 {
                     var result = store.ClearChunk(position);
@@ -1061,7 +1071,12 @@ public partial class MainWindow : Window, INotifyPropertyChanged
         }
 
         if (resultMessage is not null)
-            await LoadDatabaseAsync();
+        {
+            if (kind == ChunkCommandKind.RegenerateDeepslate)
+                await RefreshAfterChunkMutationAsync(position);
+            else
+                await LoadDatabaseAsync();
+        }
         return resultMessage;
     }
 

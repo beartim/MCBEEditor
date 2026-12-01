@@ -24,6 +24,7 @@ struct BedrockChunkSummary: Hashable {
 
     var coordinateText: String { "(\(position.x), \(position.z))" }
     var hasTerrain: Bool { subChunkCount > 0 || hasLegacyTerrain }
+    var canRegenerateDeepslate: Bool { position.dimension == 0 && (minimumSubChunkY ?? 0) < 0 }
 
     var detailText: String {
         var parts = ["记录 \(recordCount)"]
@@ -61,6 +62,14 @@ struct BedrockChunkRegenerateResult {
     let deletedChunkRecordCount: Int
     let deletedDigestCount: Int
     let deletedActorCount: Int
+}
+
+struct BedrockDeepslateRegenerateResult {
+    let deletedSubChunkCount: Int
+
+    func message(at position: ChunkPosition) -> String {
+        "已为主世界区块 (\(position.x), \(position.z)) 删除 \(deletedSubChunkCount) 条负索引子区块记录并填充 Y=0 基岩层。请重新进入 Minecraft 并加载该区块以触发地下地形升级。"
+    }
 }
 
 struct BedrockChunkReplaceResult {
@@ -309,6 +318,93 @@ final class BedrockChunkStore {
             deletedDigestCount: actorRecords.digestKeys.count,
             deletedActorCount: actorRecords.actorKeys.count
         )
+    }
+
+    func regenerateDeepslate(_ position: ChunkPosition) throws -> BedrockDeepslateRegenerateResult {
+        guard position.dimension == BedrockDimension.overworld.rawValue else {
+            throw MCBEEditorError.unsupported("重新生成 Y<0 只支持主世界区块")
+        }
+        let records = try standardRecords(at: position, includeValues: true).filter { record in
+            if record.parsed.recordType == .subChunk {
+                return record.key.count == 10 || record.key.count == 14
+            }
+            return record.key.count == 9 || record.key.count == 13
+        }
+        let subChunks = records.filter { $0.parsed.recordType == .subChunk }
+        let negative = subChunks.filter { ($0.parsed.subChunkIndex ?? 0) < 0 }
+        guard !negative.isEmpty else { throw MCBEEditorError.unsupported("该区块没有负索引子区块") }
+        let floorRecords = subChunks.filter { $0.parsed.subChunkIndex == 0 }
+        var puts = [(key: Data, value: Data)]()
+        var deletes = negative.map(\.key)
+
+        // Use an observed palette for a missing or empty Y=0 subchunk. A damaged
+        // subchunk that is going to be deleted need not be decoded successfully.
+        func observedPalette() -> BedrockPaletteFormat {
+            for record in subChunks.sorted(by: {
+                abs(Int($0.parsed.subChunkIndex ?? 0)) < abs(Int($1.parsed.subChunkIndex ?? 0))
+            }) {
+                guard let data = record.value,
+                      let decoded = try? BedrockSubChunk.decode(data, keyYIndex: record.parsed.subChunkIndex),
+                      let format = BedrockPaletteFormat.detect(decoded.storages
+                        .filter { $0.persistentKind == .normal }.flatMap(\.palette)) else { continue }
+                return format
+            }
+            return BedrockPaletteFormat(usesLegacyVal: false, version: 0x01120000)
+        }
+        let palette = observedPalette()
+        if floorRecords.isEmpty {
+            guard !records.contains(where: { $0.parsed.recordType == .legacyTerrain }) else {
+                throw MCBEEditorError.unsupported("该区块混有不能用于地下升级的 LegacyTerrain 数据")
+            }
+            let key = BedrockDBKey.subChunk(x: position.x, z: position.z, dimension: position.dimension, index: 0)
+            let empty = BedrockSubChunk(version: 9, yIndex: 0, storages: [], trailingData: Data())
+            puts.append((key, try empty.fillingBedrockFloor(fallbackPalette: palette).encodePersistent()))
+        } else {
+            for record in floorRecords {
+                guard let data = record.value else { continue }
+                let floor = try BedrockSubChunk.decode(data, keyYIndex: 0)
+                puts.append((record.key, try floor.fillingBedrockFloor(fallbackPalette: palette).encodePersistent()))
+            }
+        }
+
+        // Mark the chunk as pre-height-expansion and discard geometry/biome
+        // metadata from the previous expansion. Keep the generation stage and
+        // the main chunk's positive subchunks for Bedrock's upgrade pass.
+        let resetTypes: Set<ChunkRecordType> = [
+            .data3D, .legacyVersion, .generatedPreCavesAndCliffsBlending, .blendingBiomeHeight,
+            .metadataHash, .blendingData
+        ]
+        let versionKey = BedrockDBKey(position: position, recordType: .version, subChunkIndex: nil).encoded()
+        var versionKeys: Set<Data> = [versionKey]
+        for record in records {
+            let type = record.parsed.recordType
+            if resetTypes.contains(type) {
+                deletes.append(record.key)
+            } else if type == .version {
+                versionKeys.insert(record.key)
+            } else if type == .blockEntity, let data = record.value {
+                let blockEntities = try ConsecutiveNBTCodec.decode(data)
+                let kept = blockEntities.filter { record in
+                    guard let p = CommandBlockEntitySpec.coordinate(in: record.document.root) else { return true }
+                    return p.y > 0 || p.x >> 4 != Int64(position.x) || p.z >> 4 != Int64(position.z)
+                }
+                if kept.isEmpty && !blockEntities.isEmpty {
+                    deletes.append(record.key)
+                } else if kept.count < blockEntities.count {
+                    puts.append((record.key, kept.reduce(into: Data()) { $0.append($1.rawData) }))
+                }
+            } else if type == .legacyBlockExtraData, let data = record.value {
+                var extra = try BedrockLegacyBlockExtraData.decode(data)
+                let count = extra.entries.count
+                extra.entries.removeAll { $0.absoluteY == 0 }
+                if extra.entries.count < count {
+                    puts.append((record.key, try extra.encodePersistent()))
+                }
+            }
+        }
+        puts.append(contentsOf: versionKeys.map { ($0, Data([22])) })
+        try session.database().applyBatch(puts: puts, deletes: deletes, sync: true)
+        return BedrockDeepslateRegenerateResult(deletedSubChunkCount: negative.count)
     }
 
     struct BiomeRecord {

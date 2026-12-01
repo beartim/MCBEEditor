@@ -140,6 +140,8 @@ internal sealed class CliWorldCommandExecutor(WorldDocument document)
                 : $"{result.VersionRecordType.DisplayName()} + FinalizedState=2";
             return CliCommandResult.Text($"chunk empty 完成：{dimension} ({position.X}, {position.Z})，删除 {result.DeletedChunkRecordCount} 条旧区块记录{digests}{actors}，创建 {result.CreatedMetadataRecordCount} 条纯空气区块元数据（{metadata}）。", true);
         }
+        if (request.Kind == ChunkCommandKind.RegenerateDeepslate)
+            return CliCommandResult.Text(store.RegenerateDeepslate(position).Message(position), true);
         if (request.Kind == ChunkCommandKind.Regenerate)
         {
             var result = store.RegenerateChunk(position);

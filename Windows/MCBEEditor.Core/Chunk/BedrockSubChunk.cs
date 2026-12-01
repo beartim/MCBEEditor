@@ -221,6 +221,52 @@ public sealed record BedrockSubChunk(
     public bool IsRawPreservedUnknownVersion => RawPersistentData is not null;
     public bool IsLegacyNumeric => Version is 0 or 2 or 3 or 4 or 5 or 6 or 7;
 
+    internal BedrockSubChunk FillingBedrockFloor(BedrockPaletteFormat fallbackPalette)
+    {
+        if (IsRawPreservedUnknownVersion || YIndex != 0)
+            throw new NotSupportedException("无法编辑此 Y=0 子区块的方块数据");
+        var format = BedrockPaletteFormat.Detect(Storages
+            .Where(storage => storage.PersistentKind == SubChunkStoragePersistentKind.Normal)
+            .SelectMany(storage => storage.Palette)) ?? fallbackPalette;
+        BedrockBlockState air;
+        BedrockBlockState bedrock;
+        if (IsLegacyNumeric)
+        {
+            air = new BedrockBlockState(null, 0, 0);
+            bedrock = new BedrockBlockState(null, 7, 0);
+        }
+        else
+        {
+            air = format.Air;
+            var tags = new List<NbtNamedTag> { new("name", new NbtStringValue("minecraft:bedrock")) };
+            if (format.UsesLegacyVal)
+            {
+                tags.Add(new("val", new NbtShortValue(0)));
+                if (format.Version is int version) tags.Add(new("version", new NbtIntValue(version)));
+            }
+            else
+            {
+                tags.Add(new("states", new NbtCompoundValue([new("infiniburn_bit", new NbtByteValue(0))])));
+                tags.Add(new("version", new NbtIntValue(format.Version ?? BedrockBlockState.DefaultPaletteVersion)));
+            }
+            bedrock = new BedrockBlockState(new NbtCompoundValue(tags), null, null);
+        }
+
+        var storages = Storages.Count == 0 ? [SubChunkStorage.AirFilled(air)] : Storages.ToArray();
+        for (var layer = 0; layer < storages.Length; layer++)
+        {
+            if (storages[layer].PersistentKind == SubChunkStoragePersistentKind.EmptySentinel127)
+            {
+                if (layer > 0) continue;
+                storages[layer] = SubChunkStorage.AirFilled(air);
+            }
+            var state = layer == 0 ? bedrock : air;
+            var replacements = Enumerable.Range(0, 256).ToDictionary(column => column << 4, _ => state);
+            storages[layer] = storages[layer].ReplacingBlockStates(replacements);
+        }
+        return this with { Storages = storages };
+    }
+
     public BedrockSubChunk ReplacingBlockState(int x, int y, int z, int storageIndex, BedrockBlockState replacement)
     {
         if (IsRawPreservedUnknownVersion)

@@ -4377,6 +4377,7 @@ struct EffectCommandTest {
         try SummonCommandRegression.run()
         try EntityCommandRegression.run()
         try KillRegionRegression.run()
+        try DeepslateRegenerationTests.run()
         try CommandSyntaxRegression.run()
         try Drop4CatalogRegression.run()
         try verifyGiveInventoryAudit()
@@ -5054,6 +5055,7 @@ swiftc -j 4 \
   "$ROOT/Sources/Chunk/BedrockSlimeChunk.swift" \
   "$ROOT/Scripts/Tests/EntityCommandRegression.swift" \
   "$ROOT/Scripts/Tests/KillRegionRegression.swift" \
+  "$ROOT/Scripts/Tests/DeepslateRegenerationTests.swift" \
   "$ROOT/Scripts/Tests/Drop4CatalogRegression.swift" \
   "$ROOT/Scripts/Tests/CommandSyntaxRegression.swift" \
   "$ROOT/Scripts/Tests/SummonCommandRegression.swift" \

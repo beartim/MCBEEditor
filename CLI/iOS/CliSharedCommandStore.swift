@@ -98,12 +98,14 @@ chunk
 chunk query [维度 [区块X 区块Z]]
 chunk empty 维度 区块X 区块Z
 chunk regenerate 维度 区块X 区块Z
-维度接受当前存档的名称或 Int32 ID。query 无参数时按当前存档维度顺序逐行以蓝色显示全部已加载区块的信息与生成情况；只给维度时仅显示该维度；再给区块坐标时返回指定区块信息。所有 query 输出行都会追加 IsSlimeChunk=True/False 和 Ticking=True/False。empty 清空指定区块并写入最小空气区块与 FinalizedState=2；regenerate 删除指定区块记录，使游戏按世界种子重新生成。
+chunk regenerate deepslate 区块X 区块Z
+维度接受当前存档的名称或 Int32 ID。query 无参数时按当前存档维度顺序逐行以蓝色显示全部已加载区块的信息与生成情况；只给维度时仅显示该维度；再给区块坐标时返回指定区块信息。所有 query 输出行都会追加 IsSlimeChunk=True/False 和 Ticking=True/False。empty 清空指定区块并写入最小空气区块与 FinalizedState=2；regenerate 删除指定区块记录，使游戏按世界种子重新生成。deepslate 仅用于有负索引子区块的主世界区块，删除负索引子区块、填充 Y=0 基岩层，供游戏重新加载后升级地下地形。
 示例：chunk query
 示例：chunk query overworld
 示例：chunk query overworld 0 0
 示例：chunk empty nether -2 5
 示例：chunk regenerate the_end 0 0
+示例：chunk regenerate deepslate 0 0
 维度参数接受当前存档登记名称（含或不含 namespace）或有符号 Int32 ID；原版名称为 overworld、nether、the_end，也接受 minecraft: 别名。
 裸命令 chunk 等同 chunk query；要限定维度或区块仍须写 query。区块 X/Z 必须成对填写。
 

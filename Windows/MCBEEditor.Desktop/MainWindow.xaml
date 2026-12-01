@@ -429,6 +429,8 @@
                             <Button Click="BatchChunkOperations_Click" Margin="6,0,0,0" Padding="12,5">批量处理…</Button>
                             <Button Click="ClearChunk_Click" Margin="6,0,0,0" Padding="12,5">清空</Button>
                             <Button Click="RegenerateChunk_Click" Margin="6,0,0,0" Padding="12,5">重新生成</Button>
+                            <Button Click="RegenerateDeepslate_Click" IsEnabled="{Binding SelectedChunk.CanRegenerateDeepslate, FallbackValue=False, TargetNullValue=False}"
+                                    Margin="6,0,0,0" Padding="12,5" ToolTip="主世界中具有负索引子区块的区块">重新生成 Y&lt;0</Button>
                         </WrapPanel>
                     </Grid>
                 </Grid>

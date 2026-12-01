@@ -1098,6 +1098,44 @@ extension SubChunkStorage {
 }
 
 extension BedrockSubChunk {
+    func fillingBedrockFloor(fallbackPalette: BedrockPaletteFormat) throws -> BedrockSubChunk {
+        guard !isRawPreservedUnknownVersion, yIndex == 0 else {
+            throw MCBEEditorError.unsupported("无法编辑此 Y=0 子区块的方块数据")
+        }
+        let format = BedrockPaletteFormat.detect(storages
+            .filter { $0.persistentKind == .normal }.flatMap(\.palette)) ?? fallbackPalette
+        let air: BedrockBlockState
+        let bedrock: BedrockBlockState
+        if isLegacyNumeric {
+            air = BedrockBlockState(nbt: nil, legacyID: 0, legacyData: 0)
+            bedrock = BedrockBlockState(nbt: nil, legacyID: 7, legacyData: 0)
+        } else {
+            air = format.air
+            var tags = [NBTNamedTag(name: "name", value: .string("minecraft:bedrock"))]
+            if format.usesLegacyVal {
+                tags.append(NBTNamedTag(name: "val", value: .short(0)))
+                if let version = format.version { tags.append(NBTNamedTag(name: "version", value: .int(version))) }
+            } else {
+                tags.append(NBTNamedTag(name: "states", value: .compound([NBTNamedTag(name: "infiniburn_bit", value: .byte(0))])))
+                tags.append(NBTNamedTag(name: "version", value: .int(format.version ?? BedrockBlockState.defaultPaletteVersion)))
+            }
+            bedrock = BedrockBlockState(nbt: .compound(tags), legacyID: nil, legacyData: nil)
+        }
+
+        var updated = storages.isEmpty ? [SubChunkStorage.airFilled(with: air)] : storages
+        let floorIndices = (0..<256).map { $0 << 4 } // The low nibble is local Y.
+        for layer in updated.indices {
+            if updated[layer].persistentKind == .emptySentinel127 {
+                if layer > 0 { continue }
+                updated[layer] = .airFilled(with: air)
+            }
+            let state = layer == 0 ? bedrock : air
+            let replacements = Dictionary(uniqueKeysWithValues: floorIndices.map { ($0, state) })
+            updated[layer] = try updated[layer].replacingBlockStates(atLinearIndices: replacements)
+        }
+        return BedrockSubChunk(version: version, yIndex: yIndex, storages: updated, trailingData: trailingData)
+    }
+
     func replacingBlocks(
         coordinatedOperation operation: BedrockCoordinatedBlockOperation,
         localXRange: ClosedRange<Int>,

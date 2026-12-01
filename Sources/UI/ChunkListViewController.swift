@@ -608,6 +608,18 @@ enum ChunkActionMenu {
                 onMutation: onMutation
             )
         })
+        if summary.canRegenerateDeepslate {
+            alert.addAction(UIAlertAction(title: "重新生成 Y<0…", style: .destructive) { [weak presenter] _ in
+                guard let presenter = presenter else { return }
+                confirmRegenerate(
+                    from: presenter,
+                    session: session,
+                    summary: summary,
+                    deepslateOnly: true,
+                    onMutation: onMutation
+                )
+            })
+        }
         alert.addAction(UIAlertAction(title: "取消", style: .cancel))
         if let popover = alert.popoverPresentationController {
             let anchor = sourceView ?? presenter.view!
@@ -656,20 +668,30 @@ enum ChunkActionMenu {
         session: WorldSession,
         summary: BedrockChunkSummary,
         sourceView: UIView? = nil,
+        deepslateOnly: Bool = false,
         onMutation: @escaping (String, ChunkPosition?) -> Void
     ) {
-        let message = "将按安卓版 MCBEEditor 的原始区块前缀规则，删除该坐标全部已知和未知区块记录，包括 ConversionData、GenerationSeed、混合数据、LegacyVersion、digp 索引及其 Actor。Minecraft 下一次加载该位置时会把它视为从未生成，并依据当前种子和游戏版本重新生成。请确保 Minecraft 已完全退出；此操作不会自动备份。"
-        let alert = UIAlertController(title: "重新生成区块 \(summary.coordinateText)？", message: message, preferredStyle: .alert)
+        let operation = deepslateOnly ? "重新生成 Y<0" : "重新生成区块"
+        let message = deepslateOnly
+            ? "删除该区块的负索引子区块和 Y≤0 的方块实体，将 Y=0 的 16×16 方块填为基岩，并准备旧区块升级数据。重新进入游戏并加载区块可触发地下生成。1.18.33 读档时可能覆盖 Y>0 的方块。请先退出 Minecraft，此操作不会自动备份。"
+            : "将按安卓版 MCBEEditor 的原始区块前缀规则，删除该坐标全部已知和未知区块记录，包括 ConversionData、GenerationSeed、混合数据、LegacyVersion、digp 索引及其 Actor。Minecraft 下一次加载该位置时会把它视为从未生成，并依据当前种子和游戏版本重新生成。请确保 Minecraft 已完全退出；此操作不会自动备份。"
+        let alert = UIAlertController(title: "\(operation) \(summary.coordinateText)？", message: message, preferredStyle: .alert)
         alert.addAction(UIAlertAction(title: "取消", style: .cancel))
         alert.addAction(UIAlertAction(title: "重新生成", style: .destructive) { [weak presenter] _ in
             guard let presenter = presenter else { return }
-            let overlay = presenter.showBusy("将区块设为未生成…")
+            let overlay = presenter.showBusy("\(operation)…")
             queue.async {
                 do {
-                    let result = try BedrockChunkStore(session: session).regenerateChunk(summary.position)
-                    let digest = result.deletedDigestCount > 0 ? "、\(result.deletedDigestCount) 条 digp" : ""
-                    let actors = result.deletedActorCount > 0 ? "、\(result.deletedActorCount) 个 Actor" : ""
-                    let resultMessage = "已完整移除 \(result.deletedChunkRecordCount) 条原始区块记录\(digest)\(actors)。Minecraft 下次加载时会依据种子重新生成。"
+                    let store = BedrockChunkStore(session: session)
+                    let resultMessage: String
+                    if deepslateOnly {
+                        resultMessage = try store.regenerateDeepslate(summary.position).message(at: summary.position)
+                    } else {
+                        let result = try store.regenerateChunk(summary.position)
+                        let digest = result.deletedDigestCount > 0 ? "、\(result.deletedDigestCount) 条 digp" : ""
+                        let actors = result.deletedActorCount > 0 ? "、\(result.deletedActorCount) 个 Actor" : ""
+                        resultMessage = "已完整移除 \(result.deletedChunkRecordCount) 条原始区块记录\(digest)\(actors)。Minecraft 下次加载时会依据种子重新生成。"
+                    }
                     DispatchQueue.main.async {
                         overlay.removeFromSuperview()
                         onMutation(resultMessage, summary.position)
@@ -677,7 +699,7 @@ enum ChunkActionMenu {
                 } catch {
                     DispatchQueue.main.async {
                         overlay.removeFromSuperview()
-                        presenter.showError(error, title: "重新生成区块失败")
+                        presenter.showError(error, title: "\(operation)失败")
                     }
                 }
             }

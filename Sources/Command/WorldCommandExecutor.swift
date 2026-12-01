@@ -355,6 +355,11 @@ final class WorldCommandExecutor {
                 changedWorld: true
             )
 
+        case .regenerateDeepslate(let x, let z):
+            let position = ChunkPosition(x: x, z: z, dimension: 0)
+            let result = try store.regenerateDeepslate(position)
+            return WorldCommandExecutionResult(message: result.message(at: position), changedWorld: true)
+
         case .regenerate(let dimension, let x, let z):
             let position = ChunkPosition(x: x, z: z, dimension: dimension)
             let result = try store.regenerateChunk(position)

@@ -273,6 +273,84 @@ using (var regenerateDb = new SelfTestWorldDatabase())
     Assert(new BedrockChunkStore(regenerateDb).SummaryAt(position).RecordCount == 0, "regenerated chunk becomes ungenerated");
 }
 
+using (var undergroundDb = new SelfTestWorldDatabase())
+{
+    var position = new ChunkPosition(-2, 3, 0);
+    byte[] Key(ChunkRecordType type, sbyte? y = null) => new BedrockDbKey(position, type, y).Encode();
+    var floorAir = BedrockBlockState.EditableAir(0x01120000);
+    var water = new BedrockBlockStorageSpec("minecraft:water", []).ModernState(0x01120000);
+    var wet = SubChunkStorage.AirFilled(water);
+    var subChunk = new BedrockSubChunk(9, 0, [wet, SubChunkStorage.AirFilled(floorAir), wet], [0x55]);
+    var explicitNegative = BedrockRawChunkKey.Prefixes(position)[0].Concat(new byte[] { 0x2f, 0x80 }).ToArray();
+    var nether = position with { Dimension = 1 };
+    var netherUnderground = BedrockDbKey.SubChunk(nether.X, nether.Z, nether.Dimension, -1);
+    var neighborKey = BedrockDbKey.SubChunk(-1, 3, 0, -1);
+    var digest = BedrockChunkStore.ActorDigestKeys(position)[0];
+    byte[] BlockEntity(int y) => BedrockNbtCodec.Encode(new NbtDocument("", new NbtCompoundValue([
+        new("x", new NbtIntValue(-30)), new("y", new NbtIntValue(y)), new("z", new NbtIntValue(50))
+    ])));
+    var above = BlockEntity(1);
+    undergroundDb.Put(Key(ChunkRecordType.SubChunk, 0), subChunk.EncodePersistent());
+    undergroundDb.Put(Key(ChunkRecordType.SubChunk, -1), new byte[] { 9 });
+    undergroundDb.Put(Key(ChunkRecordType.SubChunk, 1), new byte[] { 4, 5 });
+    undergroundDb.Put(explicitNegative, new byte[] { 9 });
+    undergroundDb.Put(netherUnderground, new byte[] { 8 });
+    undergroundDb.Put(neighborKey, new byte[] { 8 });
+    undergroundDb.Put(digest, new byte[] { 1, 2 });
+    undergroundDb.Put(Key(ChunkRecordType.Version), new byte[] { 40 });
+    undergroundDb.Put(Key(ChunkRecordType.FinalizedState), new byte[] { 2, 0, 0, 0 });
+    undergroundDb.Put(Key(ChunkRecordType.Data3D), new byte[] { 9 });
+    undergroundDb.Put(Key(ChunkRecordType.BlendingData), new byte[] { 6 });
+    undergroundDb.Put(Key(ChunkRecordType.ActorDigestVersion), new byte[] { 0 });
+    undergroundDb.Put(Key(ChunkRecordType.BlockEntity), BlockEntity(-4).Concat(BlockEntity(0)).Concat(above).ToArray());
+
+    var store = new BedrockChunkStore(undergroundDb);
+    Assert(store.SummaryAt(position).CanRegenerateDeepslate && !store.SummaryAt(nether).CanRegenerateDeepslate,
+        "deepslate action is available only for an overworld chunk with negative subchunks");
+    var result = store.RegenerateDeepslate(position);
+    Assert(result.DeletedSubChunkCount == 2 && undergroundDb.ApplyBatchCount == 1,
+        "both signed negative keys removed in the same write as the bedrock floor");
+    Assert(undergroundDb.Get(Key(ChunkRecordType.SubChunk, -1)) is null && undergroundDb.Get(explicitNegative) is null,
+        "all negative subchunks were removed");
+    Assert(undergroundDb.Get(netherUnderground) is [8] && undergroundDb.Get(neighborKey) is [8]
+        && undergroundDb.Get(digest) is [1, 2] && undergroundDb.Get(Key(ChunkRecordType.ActorDigestVersion)) is [0],
+        "neighbor, Nether and digp records were kept");
+    Assert(undergroundDb.Get(Key(ChunkRecordType.SubChunk, 1)) is [4, 5]
+        && undergroundDb.Get(Key(ChunkRecordType.BlockEntity))!.SequenceEqual(above), "positive terrain and block entities were kept");
+    Assert(undergroundDb.Get(Key(ChunkRecordType.Version)) is [22]
+        && undergroundDb.Get(Key(ChunkRecordType.FinalizedState)) is [2, 0, 0, 0]
+        && undergroundDb.Get(Key(ChunkRecordType.Data3D)) is null
+        && undergroundDb.Get(Key(ChunkRecordType.BlendingData)) is null, "reset stale height and blending metadata");
+    var floor = BedrockSubChunk.Decode(undergroundDb.Get(Key(ChunkRecordType.SubChunk, 0))!, 0);
+    Assert(floor.Storages.Count == 3 && floor.TrailingData is [0x55], "floor subchunk retains all storages and tail");
+    for (var x = 0; x < 16; x++)
+    for (var z = 0; z < 16; z++)
+        Assert(floor.Storages[0].BlockState(x, 0, z)?.Name == "minecraft:bedrock"
+            && floor.Storages[2].BlockState(x, 0, z)?.IsAir == true
+            && floor.Storages[0].BlockState(x, 1, z)?.Name == "minecraft:water"
+            && floor.Storages[2].BlockState(x, 1, z)?.Name == "minecraft:water", "edit exactly the floor across every storage");
+
+    foreach (var ineligible in new[] { position, nether })
+    {
+        var rejected = false;
+        try { store.RegenerateDeepslate(ineligible); }
+        catch (NotSupportedException) { rejected = true; }
+        Assert(rejected && undergroundDb.ApplyBatchCount == 1, "ineligible chunks are rejected without a write");
+    }
+    undergroundDb.Put(Key(ChunkRecordType.SubChunk, -4), new byte[] { 9 });
+    undergroundDb.Put(Key(ChunkRecordType.SubChunk, 0), new byte[] { 255 });
+    var damaged = false;
+    try { store.RegenerateDeepslate(position); }
+    catch (NotSupportedException) { damaged = true; }
+    Assert(damaged && undergroundDb.ApplyBatchCount == 1 && undergroundDb.Get(Key(ChunkRecordType.SubChunk, -4)) is [9],
+        "unsupported floor format leaves the underground intact");
+    undergroundDb.Delete(Key(ChunkRecordType.SubChunk, 0));
+    store.RegenerateDeepslate(position);
+    var created = BedrockSubChunk.Decode(undergroundDb.Get(Key(ChunkRecordType.SubChunk, 0))!, 0);
+    Assert(created.Storages[0].BlockState(15, 0, 15)?.Name == "minecraft:bedrock"
+        && created.Storages[0].BlockState(15, 1, 15)?.IsAir == true, "a missing floor subchunk is created");
+}
+
 using (var legacyDb = new SelfTestWorldDatabase())
 {
     var position = new ChunkPosition(3, -7, 0);
