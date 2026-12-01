@@ -7,8 +7,17 @@ struct BedrockDataValueEntry: Hashable {
     let id: Int
     let identifier: String
     let displayName: String
+    let auxiliaryValue: Int?
 
-    var hexadecimalID: String { String(format: "0x%02X", UInt32(id)) }
+    init(id: Int, identifier: String, displayName: String, auxiliaryValue: Int? = nil) {
+        self.id = id
+        self.identifier = identifier
+        self.displayName = displayName
+        self.auxiliaryValue = auxiliaryValue
+    }
+
+    var numericIDText: String { auxiliaryValue.map { "\(id):\($0)" } ?? String(id) }
+    var hexadecimalID: String { String(format: "0x%02X", UInt32(truncatingIfNeeded: id)) }
 }
 
 enum BedrockDataValueCatalog {
@@ -159,11 +168,77 @@ enum BedrockDataValueCatalog {
         value(218, "minecraft:chest_boat", "运输船"),
     ]
 
-    /// Verified preview block type IDs; never used for legacy 0–255 conversion.
+    /// Block type IDs from the Deep Freeze Bedrock registry.
     static let modernBlocks: [BedrockDataValueEntry] = [
         value(1502, "minecraft:icicle", "冰锥"),
         value(1503, "minecraft:ice_crystal", "冰晶"),
         value(1504, "minecraft:brittle_ice", "脆冰"),
+        value(1505, "minecraft:packed_ice_bricks", "浮冰砖"),
+        value(1511, "minecraft:packed_ice_brick_slab", "浮冰砖台阶"),
+        value(1512, "minecraft:packed_ice_brick_stairs", "浮冰砖楼梯"),
+        value(1513, "minecraft:chiseled_packed_ice", "雕纹浮冰"),
+        value(1514, "minecraft:packed_ice_brick_wall", "浮冰砖墙"),
+        value(1515, "minecraft:packed_ice_brick_double_slab", "浮冰砖双层台阶"),
+        value(1516, "minecraft:snow_bricks", "雪砖"),
+        value(1517, "minecraft:snow_brick_stairs", "雪砖楼梯"),
+        value(1518, "minecraft:snow_brick_slab", "雪砖台阶"),
+        value(1519, "minecraft:snow_brick_double_slab", "雪砖双层台阶"),
+        value(1520, "minecraft:snow_brick_wall", "雪砖墙"),
+        value(1521, "minecraft:calcite_stairs", "方解石楼梯"),
+        value(1522, "minecraft:calcite_slab", "方解石台阶"),
+        value(1523, "minecraft:calcite_double_slab", "方解石双层台阶"),
+        value(1524, "minecraft:calcite_wall", "方解石墙"),
+        value(1525, "minecraft:calcite_pillar", "方解石柱"),
+        value(1526, "minecraft:polished_calcite_stairs", "磨制方解石楼梯"),
+        value(1527, "minecraft:polished_calcite_slab", "磨制方解石台阶"),
+        value(1528, "minecraft:polished_calcite_double_slab", "磨制方解石双层台阶"),
+        value(1529, "minecraft:polished_calcite_wall", "磨制方解石墙"),
+        value(1530, "minecraft:polished_calcite", "磨制方解石"),
+        value(1531, "minecraft:polished_calcite_brick_stairs", "磨制方解石砖楼梯"),
+        value(1532, "minecraft:polished_calcite_brick_slab", "磨制方解石砖台阶"),
+        value(1533, "minecraft:polished_calcite_brick_double_slab", "磨制方解石砖双层台阶"),
+        value(1534, "minecraft:polished_calcite_brick_wall", "磨制方解石砖墙"),
+        value(1535, "minecraft:polished_calcite_bricks", "磨制方解石砖"),
+        value(1536, "minecraft:chiseled_soulshale", "雕纹灵魂页岩"),
+    ]
+
+    static let deepFreezeItems: [BedrockDataValueEntry] = [
+        value(-1281, "minecraft:chiseled_soulshale", "雕纹灵魂页岩"),
+        value(-1280, "minecraft:polished_calcite_bricks", "磨制方解石砖"),
+        value(-1279, "minecraft:polished_calcite_brick_wall", "磨制方解石砖墙"),
+        value(-1277, "minecraft:polished_calcite_brick_slab", "磨制方解石砖台阶"),
+        value(-1276, "minecraft:polished_calcite_brick_stairs", "磨制方解石砖楼梯"),
+        value(-1275, "minecraft:polished_calcite", "磨制方解石"),
+        value(-1274, "minecraft:polished_calcite_wall", "磨制方解石墙"),
+        value(-1272, "minecraft:polished_calcite_slab", "磨制方解石台阶"),
+        value(-1271, "minecraft:polished_calcite_stairs", "磨制方解石楼梯"),
+        value(-1270, "minecraft:calcite_pillar", "方解石柱"),
+        value(-1269, "minecraft:calcite_wall", "方解石墙"),
+        value(-1267, "minecraft:calcite_slab", "方解石台阶"),
+        value(-1266, "minecraft:calcite_stairs", "方解石楼梯"),
+        value(-1265, "minecraft:snow_brick_wall", "雪砖墙"),
+        value(-1263, "minecraft:snow_brick_slab", "雪砖台阶"),
+        value(-1262, "minecraft:snow_brick_stairs", "雪砖楼梯"),
+        value(-1261, "minecraft:snow_bricks", "雪砖"),
+        value(-1259, "minecraft:packed_ice_brick_wall", "浮冰砖墙"),
+        value(-1258, "minecraft:chiseled_packed_ice", "雕纹浮冰"),
+        value(-1257, "minecraft:packed_ice_brick_stairs", "浮冰砖楼梯"),
+        value(-1256, "minecraft:packed_ice_brick_slab", "浮冰砖台阶"),
+        value(-1250, "minecraft:packed_ice_bricks", "浮冰砖"),
+        value(-1249, "minecraft:brittle_ice", "脆冰"),
+        value(303, "minecraft:arrow", "冰冻之箭", auxiliaryValue: 48),
+        value(303, "minecraft:arrow", "冰冻之箭（延长版）", auxiliaryValue: 49),
+        value(430, "minecraft:potion", "冰冻药水", auxiliaryValue: 47),
+        value(430, "minecraft:potion", "冰冻药水（延长版）", auxiliaryValue: 48),
+        value(571, "minecraft:splash_potion", "喷溅型冰冻药水", auxiliaryValue: 47),
+        value(571, "minecraft:splash_potion", "喷溅型冰冻药水（延长版）", auxiliaryValue: 48),
+        value(572, "minecraft:lingering_potion", "滞留型冰冻药水", auxiliaryValue: 47),
+        value(572, "minecraft:lingering_potion", "滞留型冰冻药水（延长版）", auxiliaryValue: 48),
+        value(791, "minecraft:frostbite_spawn_egg", "冻尸刷怪蛋"),
+        value(839, "minecraft:music_disc_flurry", "音乐唱片（Flurry）"),
+        value(855, "minecraft:ice_ball", "冰球"),
+        value(856, "minecraft:ice_crystal", "冰晶"),
+        value(857, "minecraft:icicle", "冰锥"),
     ]
 
     /// Numeric status-effect IDs from the Bedrock data-values table.
@@ -391,14 +466,14 @@ enum BedrockDataValueCatalog {
         let query = rawQuery.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard !query.isEmpty else { return entries }
         return entries.filter { entry in
-            String(entry.id).contains(query)
+            entry.numericIDText.contains(query)
                 || entry.hexadecimalID.lowercased().contains(query)
                 || entry.identifier.lowercased().contains(query)
                 || entry.displayName.lowercased().contains(query)
         }
     }
 
-    private static func value(_ id: Int, _ identifier: String, _ displayName: String) -> BedrockDataValueEntry {
-        BedrockDataValueEntry(id: id, identifier: identifier, displayName: displayName)
+    private static func value(_ id: Int, _ identifier: String, _ displayName: String, auxiliaryValue: Int? = nil) -> BedrockDataValueEntry {
+        BedrockDataValueEntry(id: id, identifier: identifier, displayName: displayName, auxiliaryValue: auxiliaryValue)
     }
 }

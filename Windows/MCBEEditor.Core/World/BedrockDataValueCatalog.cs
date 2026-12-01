@@ -4,6 +4,10 @@ using MCBEEditor.Core.Chunk;
 namespace MCBEEditor.Core.World;
 public sealed record BedrockDataValueEntry(int Id, string Identifier, string DisplayName)
 {
+    public int? AuxiliaryValue { get; init; }
+    public string NumericIdText => AuxiliaryValue is int aux
+        ? FormattableString.Invariant($"{Id}:{aux}")
+        : Id.ToString(System.Globalization.CultureInfo.InvariantCulture);
     public string HexadecimalId => $"0x{unchecked((uint)Id):X2}";
 }
 public static class BedrockDataValueCatalog
@@ -197,12 +201,79 @@ public static class BedrockDataValueCatalog
         new(38, "freezing", "冰冻"),
     ];
 
-    // Verified preview block type IDs, isolated from legacy byte-ID conversion.
+    // Block type IDs from the Deep Freeze Bedrock registry.
     public static readonly IReadOnlyList<BedrockDataValueEntry> ModernBlocks =
     [
         new(1502, "minecraft:icicle", "冰锥"),
         new(1503, "minecraft:ice_crystal", "冰晶"),
         new(1504, "minecraft:brittle_ice", "脆冰"),
+        new(1505, "minecraft:packed_ice_bricks", "浮冰砖"),
+        new(1511, "minecraft:packed_ice_brick_slab", "浮冰砖台阶"),
+        new(1512, "minecraft:packed_ice_brick_stairs", "浮冰砖楼梯"),
+        new(1513, "minecraft:chiseled_packed_ice", "雕纹浮冰"),
+        new(1514, "minecraft:packed_ice_brick_wall", "浮冰砖墙"),
+        new(1515, "minecraft:packed_ice_brick_double_slab", "浮冰砖双层台阶"),
+        new(1516, "minecraft:snow_bricks", "雪砖"),
+        new(1517, "minecraft:snow_brick_stairs", "雪砖楼梯"),
+        new(1518, "minecraft:snow_brick_slab", "雪砖台阶"),
+        new(1519, "minecraft:snow_brick_double_slab", "雪砖双层台阶"),
+        new(1520, "minecraft:snow_brick_wall", "雪砖墙"),
+        new(1521, "minecraft:calcite_stairs", "方解石楼梯"),
+        new(1522, "minecraft:calcite_slab", "方解石台阶"),
+        new(1523, "minecraft:calcite_double_slab", "方解石双层台阶"),
+        new(1524, "minecraft:calcite_wall", "方解石墙"),
+        new(1525, "minecraft:calcite_pillar", "方解石柱"),
+        new(1526, "minecraft:polished_calcite_stairs", "磨制方解石楼梯"),
+        new(1527, "minecraft:polished_calcite_slab", "磨制方解石台阶"),
+        new(1528, "minecraft:polished_calcite_double_slab", "磨制方解石双层台阶"),
+        new(1529, "minecraft:polished_calcite_wall", "磨制方解石墙"),
+        new(1530, "minecraft:polished_calcite", "磨制方解石"),
+        new(1531, "minecraft:polished_calcite_brick_stairs", "磨制方解石砖楼梯"),
+        new(1532, "minecraft:polished_calcite_brick_slab", "磨制方解石砖台阶"),
+        new(1533, "minecraft:polished_calcite_brick_double_slab", "磨制方解石砖双层台阶"),
+        new(1534, "minecraft:polished_calcite_brick_wall", "磨制方解石砖墙"),
+        new(1535, "minecraft:polished_calcite_bricks", "磨制方解石砖"),
+        new(1536, "minecraft:chiseled_soulshale", "雕纹灵魂页岩"),
+    ];
+
+    public static readonly IReadOnlyList<BedrockDataValueEntry> DeepFreezeItems =
+    [
+        new(-1281, "minecraft:chiseled_soulshale", "雕纹灵魂页岩"),
+        new(-1280, "minecraft:polished_calcite_bricks", "磨制方解石砖"),
+        new(-1279, "minecraft:polished_calcite_brick_wall", "磨制方解石砖墙"),
+        new(-1277, "minecraft:polished_calcite_brick_slab", "磨制方解石砖台阶"),
+        new(-1276, "minecraft:polished_calcite_brick_stairs", "磨制方解石砖楼梯"),
+        new(-1275, "minecraft:polished_calcite", "磨制方解石"),
+        new(-1274, "minecraft:polished_calcite_wall", "磨制方解石墙"),
+        new(-1272, "minecraft:polished_calcite_slab", "磨制方解石台阶"),
+        new(-1271, "minecraft:polished_calcite_stairs", "磨制方解石楼梯"),
+        new(-1270, "minecraft:calcite_pillar", "方解石柱"),
+        new(-1269, "minecraft:calcite_wall", "方解石墙"),
+        new(-1267, "minecraft:calcite_slab", "方解石台阶"),
+        new(-1266, "minecraft:calcite_stairs", "方解石楼梯"),
+        new(-1265, "minecraft:snow_brick_wall", "雪砖墙"),
+        new(-1263, "minecraft:snow_brick_slab", "雪砖台阶"),
+        new(-1262, "minecraft:snow_brick_stairs", "雪砖楼梯"),
+        new(-1261, "minecraft:snow_bricks", "雪砖"),
+        new(-1259, "minecraft:packed_ice_brick_wall", "浮冰砖墙"),
+        new(-1258, "minecraft:chiseled_packed_ice", "雕纹浮冰"),
+        new(-1257, "minecraft:packed_ice_brick_stairs", "浮冰砖楼梯"),
+        new(-1256, "minecraft:packed_ice_brick_slab", "浮冰砖台阶"),
+        new(-1250, "minecraft:packed_ice_bricks", "浮冰砖"),
+        new(-1249, "minecraft:brittle_ice", "脆冰"),
+        new(303, "minecraft:arrow", "冰冻之箭") { AuxiliaryValue = 48 },
+        new(303, "minecraft:arrow", "冰冻之箭（延长版）") { AuxiliaryValue = 49 },
+        new(430, "minecraft:potion", "冰冻药水") { AuxiliaryValue = 47 },
+        new(430, "minecraft:potion", "冰冻药水（延长版）") { AuxiliaryValue = 48 },
+        new(571, "minecraft:splash_potion", "喷溅型冰冻药水") { AuxiliaryValue = 47 },
+        new(571, "minecraft:splash_potion", "喷溅型冰冻药水（延长版）") { AuxiliaryValue = 48 },
+        new(572, "minecraft:lingering_potion", "滞留型冰冻药水") { AuxiliaryValue = 47 },
+        new(572, "minecraft:lingering_potion", "滞留型冰冻药水（延长版）") { AuxiliaryValue = 48 },
+        new(791, "minecraft:frostbite_spawn_egg", "冻尸刷怪蛋"),
+        new(839, "minecraft:music_disc_flurry", "音乐唱片（Flurry）"),
+        new(855, "minecraft:ice_ball", "冰球"),
+        new(856, "minecraft:ice_crystal", "冰晶"),
+        new(857, "minecraft:icicle", "冰锥"),
     ];
 
     public static readonly IReadOnlyList<BedrockDataValueEntry> Enchantments =
@@ -511,6 +582,8 @@ public static class BedrockDataValueCatalog
         new(255, "minecraft:reserved6", "未命名预留方块（reserved6）"),
     ];
 
+    public static IReadOnlyList<BedrockDataValueEntry> Blocks { get; } = [.. LegacyBlocks, .. ModernBlocks];
+
     public static IReadOnlyList<BedrockDataValueEntry> Biomes => BedrockBiomeCatalog.Entries
         .Select(entry => new BedrockDataValueEntry(unchecked((int)entry.Id), entry.Identifier, entry.DisplayName))
         .ToArray();
@@ -520,7 +593,7 @@ public static class BedrockDataValueCatalog
         var query = (rawQuery ?? string.Empty).Trim();
         if (query.Length == 0) return entries.ToArray();
         return entries.Where(entry =>
-            entry.Id.ToString(System.Globalization.CultureInfo.InvariantCulture).Contains(query, StringComparison.OrdinalIgnoreCase)
+            entry.NumericIdText.Contains(query, StringComparison.OrdinalIgnoreCase)
             || entry.HexadecimalId.Contains(query, StringComparison.OrdinalIgnoreCase)
             || entry.Identifier.Contains(query, StringComparison.OrdinalIgnoreCase)
             || entry.DisplayName.Contains(query, StringComparison.OrdinalIgnoreCase)).ToArray();

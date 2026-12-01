@@ -36,7 +36,8 @@
       "path": "metadata/vanilladata_modules/mojang-blocks.json",
       "bytes": 394512,
       "sha256": "044d494af33347eb1f0e76bab64ce04f44261ec3dac7d1938549a41cf0a770ba",
-      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/46ba6ea985fb5a92d79a9419198f10dda14c199d/metadata/vanilladata_modules/mojang-blocks.json"
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/46ba6ea985fb5a92d79a9419198f10dda14c199d/metadata/vanilladata_modules/mojang-blocks.json",
+      "retrieved_date": "2026-12-01"
     },
     {
       "path": "resource_pack/texts/en_US.lang",
@@ -49,6 +50,13 @@
       "bytes": 797716,
       "sha256": "4efceb24a13b80c35f79a1c9ac2bb0fb62b7e461f3f99f4e22be947139ebb7c2",
       "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/46ba6ea985fb5a92d79a9419198f10dda14c199d/resource_pack/texts/zh_CN.lang"
+    },
+    {
+      "path": "metadata/vanilladata_modules/mojang-items.json",
+      "bytes": 383344,
+      "sha256": "329bdc4c07b8cf710dc7ee0b3b7cd2d1431d56cee10c2a0416658d5443a00e8e",
+      "url": "https://raw.githubusercontent.com/Mojang/bedrock-samples/46ba6ea985fb5a92d79a9419198f10dda14c199d/metadata/vanilladata_modules/mojang-items.json",
+      "retrieved_date": "2026-12-01"
     }
   ],
   "commit": "46ba6ea985fb5a92d79a9419198f10dda14c199d",

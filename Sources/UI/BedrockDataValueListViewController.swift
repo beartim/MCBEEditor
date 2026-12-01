@@ -20,7 +20,9 @@ final class BedrockDataValueListViewController: UITableViewController, UISearchR
         super.viewDidLoad()
         searchController.searchResultsUpdater = self
         searchController.obscuresBackgroundDuringPresentation = false
-        searchController.searchBar.placeholder = "搜索十进制/十六进制 ID、名称或 identifier"
+        searchController.searchBar.placeholder = allEntries.contains { $0.auxiliaryValue != nil }
+            ? "搜索 ID、ID:附加值、名称或 identifier"
+            : "搜索十进制/十六进制 ID、名称或 identifier"
         navigationItem.searchController = searchController
         navigationItem.hidesSearchBarWhenScrolling = false
         definesPresentationContext = true
@@ -43,7 +45,7 @@ final class BedrockDataValueListViewController: UITableViewController, UISearchR
         let cell = tableView.dequeueReusableCell(withIdentifier: "BedrockDataValue")
             ?? UITableViewCell(style: .subtitle, reuseIdentifier: "BedrockDataValue")
         let entry = visibleEntries[indexPath.row]
-        cell.textLabel?.text = "ID \(entry.id) · \(entry.displayName)"
+        cell.textLabel?.text = "ID \(entry.numericIDText) · \(entry.displayName)"
         cell.detailTextLabel?.text = "\(entry.identifier) · \(entry.hexadecimalID)"
         cell.detailTextLabel?.textColor = .secondaryLabel
         cell.imageView?.image = nil

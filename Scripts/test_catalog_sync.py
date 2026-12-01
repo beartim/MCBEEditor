@@ -14,6 +14,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE = ROOT / "Docs/CatalogSync/catalog-reference.json"
+MAP_COLORS = REFERENCE.parent / "Drop4/Upstream/block-map-colors.json"
 
 
 def verify_upstream():
@@ -54,7 +55,35 @@ def verify_upstream():
     items = {row["name"]: row["raw_id"] for row in json.loads((drop / "Upstream/mojang-items.json").read_text())["data_items"]}
     additions = json.loads((drop / "additions.json").read_text())
     assert all(items[row["identifier"]] == row["id"] for row in additions["items"]), "documented item IDs differ from Mojang metadata"
-    print("Pinned stable/preview hashes, 143 entity IDs, 90 biome IDs, 38 effects and 3 modern blocks passed.")
+    for category, module in [("modernBlocks", "blocks"), ("items", "items"), ("entities", "entities"),
+                              ("statusEffects", "effects"), ("biomes", "biomes"), ("enchantments", "enchantments")]:
+        filename = f"mojang-{module}.json"
+        def names(path):
+            return {row["name"].removeprefix("minecraft:") for row in json.loads(path.read_text())["data_items"]}
+        added = names(drop / "Upstream" / filename) - names(directory / filename)
+        expected = {row["identifier"].removeprefix("minecraft:") for row in additions[category]}
+        assert added == expected, f"{module} upstream difference: {added ^ expected}"
+    assert reference["modernBlocks"] == additions["modernBlocks"]
+    audited_items = sorted(additions["items"] + additions["itemVariants"], key=lambda r: (r["id"], r.get("auxiliaryValue", -1)))
+    assert reference["deepFreezeItems"] == audited_items
+    potion_types = json.loads((drop / "Upstream/mojang-potion-effects.json").read_text())["data_items"]
+    assert {"minecraft:freezing", "minecraft:long_freezing"} <= {row["name"] for row in potion_types}
+    variants = {(r["identifier"], r["id"], r["auxiliaryValue"]) for r in additions["itemVariants"]}
+    assert variants == {
+        ("minecraft:" + base, items["minecraft:" + base], aux)
+        for base in ("arrow", "potion", "splash_potion", "lingering_potion")
+        for aux in ((48, 49) if base == "arrow" else (47, 48))
+    }
+    block_names = {r["identifier"] for r in additions["modernBlocks"]}
+    colors = json.loads(MAP_COLORS.read_text())["blocks"]
+    assert {r["identifier"] for r in colors} == block_names - {"minecraft:" + n for n in ("ice_crystal", "icicle", "brittle_ice")}
+    for filename in ("WorldListViewController.swift", "WorldToolsViewController.swift"):
+        menu = (ROOT / "Sources/UI" / filename).read_text()
+        assert "entries: BedrockDataValueCatalog.blocks" in menu and "entries: BedrockDataValueCatalog.deepFreezeItems" in menu
+        assert "entries: BedrockDataValueCatalog.modernBlocks" not in menu
+    desktop = (ROOT / "Windows/MCBEEditor.Desktop/WorldToolsWindows.cs").read_text()
+    assert "=> BedrockDataValueCatalog.Blocks," in desktop and "=> BedrockDataValueCatalog.DeepFreezeItems," in desktop
+    print("Verified pinned upstream hashes and all six registry differences, 30 blocks, 28 new items and 8 item variants.")
 
 
 def run(*args):
@@ -72,6 +101,7 @@ with tempfile.TemporaryDirectory(prefix="mcbe-catalog-sync-") as temporary:
 ''')
     (work / "Program.cs").write_text(r'''
 using System.Text.Json;
+using MCBEEditor.Core.Chunk;
 using MCBEEditor.Core.World;
 using MCBEEditor.Core.Entity;
 var reference = JsonDocument.Parse(File.ReadAllText(args[0])).RootElement;
@@ -82,6 +112,7 @@ var categories = new Dictionary<string, IReadOnlyList<BedrockDataValueEntry>> {
     ["enchantments"] = BedrockDataValueCatalog.Enchantments,
     ["legacyBlocks"] = BedrockDataValueCatalog.LegacyBlocks,
     ["modernBlocks"] = BedrockDataValueCatalog.ModernBlocks,
+    ["deepFreezeItems"] = BedrockDataValueCatalog.DeepFreezeItems,
 };
 foreach (var pair in categories)
 {
@@ -90,7 +121,8 @@ foreach (var pair in categories)
     foreach (var row in expected.EnumerateArray())
     {
         var id = row.GetProperty("id").GetInt32();
-        var entry = pair.Value.Single(e => e.Id == id);
+        int? aux = row.TryGetProperty("auxiliaryValue", out var value) ? value.GetInt32() : null;
+        var entry = pair.Value.Single(e => e.Id == id && e.AuxiliaryValue == aux);
         if (entry.Identifier != row.GetProperty("identifier").GetString()
             || entry.DisplayName != row.GetProperty("displayName").GetString())
             throw new Exception($"{pair.Key} {id}: catalog differs from audited reference");
@@ -103,15 +135,25 @@ if (!BedrockDataValueCatalog.Search(BedrockDataValueCatalog.LegacyBlocks, "强�
     || !BedrockDataValueCatalog.Search(BedrockDataValueCatalog.Entities, "非玩家角色").Any(e => e.Id == 51))
     throw new Exception("Chinese catalog search missed a translated entry");
 if (BedrockDataValueCatalog.LegacyBlocks.Any(row => row.Id > 255)
-    || !BedrockDataValueCatalog.Search(BedrockDataValueCatalog.ModernBlocks, "0x5de").Any(row => row.Id == 1502)
-    || !BedrockDataValueCatalog.Search(BedrockDataValueCatalog.ModernBlocks, "冰晶").Any(row => row.Id == 1503))
-    throw new Exception("modern block search / legacy isolation");
+    || !BedrockDataValueCatalog.Blocks.SequenceEqual(BedrockDataValueCatalog.LegacyBlocks.Concat(BedrockDataValueCatalog.ModernBlocks))
+    || !BedrockDataValueCatalog.Search(BedrockDataValueCatalog.Blocks, "0x600").Any(row => row.Id == 1536)
+    || !BedrockDataValueCatalog.Search(BedrockDataValueCatalog.Blocks, "冰晶").Any(row => row.Id == 1503))
+    throw new Exception("combined block search / legacy conversion");
+var items = BedrockDataValueCatalog.DeepFreezeItems;
+foreach (var (query, id) in new[] { ("430:47", 430), ("303:49", 303), ("Flurry", 839), ("-1281", -1281), ("0xFFFFFAFF", -1281) })
+    if (BedrockDataValueCatalog.Search(items, query).Single().Id != id) throw new Exception("item search: " + query);
+foreach (var row in JsonDocument.Parse(File.ReadAllText(args[1])).RootElement.GetProperty("blocks").EnumerateArray())
+{
+    var name = row.GetProperty("identifier").GetString()!;
+    var rgb = Convert.ToUInt32(row.GetProperty("mapColor").GetString()![1..], 16);
+    if (BedrockBlockMapColorCatalog.RgbHex(name) != rgb) throw new Exception("vanilla map color: " + name);
+}
 Console.WriteLine($"C#: {categories.Values.Sum(rows => rows.Count)} audited ID/name rows, entity bridge and Chinese searches passed.");
 ''')
     dotnet = shutil.which("dotnet") or "dotnet"
     run(dotnet, "build", str(work / "Catalog.csproj"), "-m:1",
         "-p:BuildInParallel=false", "-p:UseSharedCompilation=false", "--nologo", "-v:q")
-    run(dotnet, str(work / "bin/Debug/net10.0/Catalog.dll"), str(REFERENCE))
+    run(dotnet, str(work / "bin/Debug/net10.0/Catalog.dll"), str(REFERENCE), str(MAP_COLORS))
 
     (work / "Catalog.swift").write_text(r'''
 import Foundation
@@ -135,13 +177,15 @@ struct UIColor {
             "enchantments": BedrockDataValueCatalog.enchantments,
             "legacyBlocks": BedrockLegacyBlockCatalog.blocks,
             "modernBlocks": BedrockDataValueCatalog.modernBlocks,
+            "deepFreezeItems": BedrockDataValueCatalog.deepFreezeItems,
         ]
         for (name, entries) in categories {
             let expected = reference[name]!
             precondition(expected.count == entries.count, "\(name) count mismatch")
             for row in expected {
                 let id = row["id"] as! Int
-                let entry = entries.first { $0.id == id }!
+                let aux = row["auxiliaryValue"] as? Int
+                let entry = entries.first { $0.id == id && $0.auxiliaryValue == aux }!
                 precondition(entry.identifier == row["identifier"] as! String
                     && entry.displayName == row["displayName"] as! String,
                     "\(name) \(id): catalog differs from audited reference")
@@ -153,8 +197,18 @@ struct UIColor {
         precondition(BedrockDataValueCatalog.search(BedrockLegacyBlockCatalog.blocks, query: "强化玻璃").contains { $0.id == 253 })
         precondition(BedrockDataValueCatalog.search(BedrockDataValueCatalog.entities, query: "非玩家角色").contains { $0.id == 51 })
         precondition(!BedrockLegacyBlockCatalog.blocks.contains { $0.id > 255 })
-        precondition(BedrockDataValueCatalog.search(BedrockDataValueCatalog.modernBlocks, query: "0x5de").contains { $0.id == 1502 })
-        precondition(BedrockDataValueCatalog.search(BedrockDataValueCatalog.modernBlocks, query: "冰晶").contains { $0.id == 1503 })
+        precondition(BedrockDataValueCatalog.blocks == BedrockLegacyBlockCatalog.blocks + BedrockDataValueCatalog.modernBlocks)
+        precondition(BedrockDataValueCatalog.search(BedrockDataValueCatalog.blocks, query: "0x600").contains { $0.id == 1536 })
+        precondition(BedrockDataValueCatalog.search(BedrockDataValueCatalog.blocks, query: "冰晶").contains { $0.id == 1503 })
+        for (query, id) in [("430:47", 430), ("303:49", 303), ("Flurry", 839), ("-1281", -1281), ("0xFFFFFAFF", -1281)] {
+            precondition(BedrockDataValueCatalog.search(BedrockDataValueCatalog.deepFreezeItems, query: query).map { $0.id } == [id])
+        }
+        let colors = try Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[2]))
+        let palette = try JSONSerialization.jsonObject(with: colors) as! [String: Any]
+        for row in palette["blocks"] as! [[String: String]] {
+            let rgb = UInt32(row["mapColor"]!.dropFirst(), radix: 16)!
+            precondition(BedrockBlockMapColorCatalog.rgbHex(for: row["identifier"]!) == rgb, row["identifier"]!)
+        }
         let color = BedrockBiomeCatalog.color(for: 196)
         precondition(Int((color.red * 255).rounded()) == 154 && Int((color.green * 255).rounded()) == 187
             && Int((color.blue * 255).rounded()) == 221, "ice cave color parity")
@@ -178,7 +232,8 @@ struct UIColor {
         str(ROOT / "Sources/NBT/NBTJSONCodec.swift"),
         str(ROOT / "Sources/NBT/BinaryCursor.swift"),
         str(ROOT / "Sources/NBT/BedrockNBTCodec.swift"),
+        str(ROOT / "Sources/Chunk/BedrockBlockMapColorCatalog.swift"),
         str(ROOT / "Sources/Chunk/BedrockSubChunk.swift"), str(biome_source))
-    run(str(executable), str(REFERENCE))
+    run(str(executable), str(REFERENCE), str(MAP_COLORS))
 
 print("Catalog synchronization checks passed.")

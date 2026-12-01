@@ -2869,6 +2869,331 @@
       "id": 1504,
       "identifier": "minecraft:brittle_ice",
       "displayName": "脆冰"
+    },
+    {
+      "id": 1505,
+      "identifier": "minecraft:packed_ice_bricks",
+      "displayName": "浮冰砖"
+    },
+    {
+      "id": 1511,
+      "identifier": "minecraft:packed_ice_brick_slab",
+      "displayName": "浮冰砖台阶"
+    },
+    {
+      "id": 1512,
+      "identifier": "minecraft:packed_ice_brick_stairs",
+      "displayName": "浮冰砖楼梯"
+    },
+    {
+      "id": 1513,
+      "identifier": "minecraft:chiseled_packed_ice",
+      "displayName": "雕纹浮冰"
+    },
+    {
+      "id": 1514,
+      "identifier": "minecraft:packed_ice_brick_wall",
+      "displayName": "浮冰砖墙"
+    },
+    {
+      "id": 1515,
+      "identifier": "minecraft:packed_ice_brick_double_slab",
+      "displayName": "浮冰砖双层台阶"
+    },
+    {
+      "id": 1516,
+      "identifier": "minecraft:snow_bricks",
+      "displayName": "雪砖"
+    },
+    {
+      "id": 1517,
+      "identifier": "minecraft:snow_brick_stairs",
+      "displayName": "雪砖楼梯"
+    },
+    {
+      "id": 1518,
+      "identifier": "minecraft:snow_brick_slab",
+      "displayName": "雪砖台阶"
+    },
+    {
+      "id": 1519,
+      "identifier": "minecraft:snow_brick_double_slab",
+      "displayName": "雪砖双层台阶"
+    },
+    {
+      "id": 1520,
+      "identifier": "minecraft:snow_brick_wall",
+      "displayName": "雪砖墙"
+    },
+    {
+      "id": 1521,
+      "identifier": "minecraft:calcite_stairs",
+      "displayName": "方解石楼梯"
+    },
+    {
+      "id": 1522,
+      "identifier": "minecraft:calcite_slab",
+      "displayName": "方解石台阶"
+    },
+    {
+      "id": 1523,
+      "identifier": "minecraft:calcite_double_slab",
+      "displayName": "方解石双层台阶"
+    },
+    {
+      "id": 1524,
+      "identifier": "minecraft:calcite_wall",
+      "displayName": "方解石墙"
+    },
+    {
+      "id": 1525,
+      "identifier": "minecraft:calcite_pillar",
+      "displayName": "方解石柱"
+    },
+    {
+      "id": 1526,
+      "identifier": "minecraft:polished_calcite_stairs",
+      "displayName": "磨制方解石楼梯"
+    },
+    {
+      "id": 1527,
+      "identifier": "minecraft:polished_calcite_slab",
+      "displayName": "磨制方解石台阶"
+    },
+    {
+      "id": 1528,
+      "identifier": "minecraft:polished_calcite_double_slab",
+      "displayName": "磨制方解石双层台阶"
+    },
+    {
+      "id": 1529,
+      "identifier": "minecraft:polished_calcite_wall",
+      "displayName": "磨制方解石墙"
+    },
+    {
+      "id": 1530,
+      "identifier": "minecraft:polished_calcite",
+      "displayName": "磨制方解石"
+    },
+    {
+      "id": 1531,
+      "identifier": "minecraft:polished_calcite_brick_stairs",
+      "displayName": "磨制方解石砖楼梯"
+    },
+    {
+      "id": 1532,
+      "identifier": "minecraft:polished_calcite_brick_slab",
+      "displayName": "磨制方解石砖台阶"
+    },
+    {
+      "id": 1533,
+      "identifier": "minecraft:polished_calcite_brick_double_slab",
+      "displayName": "磨制方解石砖双层台阶"
+    },
+    {
+      "id": 1534,
+      "identifier": "minecraft:polished_calcite_brick_wall",
+      "displayName": "磨制方解石砖墙"
+    },
+    {
+      "id": 1535,
+      "identifier": "minecraft:polished_calcite_bricks",
+      "displayName": "磨制方解石砖"
+    },
+    {
+      "id": 1536,
+      "identifier": "minecraft:chiseled_soulshale",
+      "displayName": "雕纹灵魂页岩"
+    }
+  ],
+  "deepFreezeItems": [
+    {
+      "id": -1281,
+      "identifier": "minecraft:chiseled_soulshale",
+      "displayName": "雕纹灵魂页岩"
+    },
+    {
+      "id": -1280,
+      "identifier": "minecraft:polished_calcite_bricks",
+      "displayName": "磨制方解石砖"
+    },
+    {
+      "id": -1279,
+      "identifier": "minecraft:polished_calcite_brick_wall",
+      "displayName": "磨制方解石砖墙"
+    },
+    {
+      "id": -1277,
+      "identifier": "minecraft:polished_calcite_brick_slab",
+      "displayName": "磨制方解石砖台阶"
+    },
+    {
+      "id": -1276,
+      "identifier": "minecraft:polished_calcite_brick_stairs",
+      "displayName": "磨制方解石砖楼梯"
+    },
+    {
+      "id": -1275,
+      "identifier": "minecraft:polished_calcite",
+      "displayName": "磨制方解石"
+    },
+    {
+      "id": -1274,
+      "identifier": "minecraft:polished_calcite_wall",
+      "displayName": "磨制方解石墙"
+    },
+    {
+      "id": -1272,
+      "identifier": "minecraft:polished_calcite_slab",
+      "displayName": "磨制方解石台阶"
+    },
+    {
+      "id": -1271,
+      "identifier": "minecraft:polished_calcite_stairs",
+      "displayName": "磨制方解石楼梯"
+    },
+    {
+      "id": -1270,
+      "identifier": "minecraft:calcite_pillar",
+      "displayName": "方解石柱"
+    },
+    {
+      "id": -1269,
+      "identifier": "minecraft:calcite_wall",
+      "displayName": "方解石墙"
+    },
+    {
+      "id": -1267,
+      "identifier": "minecraft:calcite_slab",
+      "displayName": "方解石台阶"
+    },
+    {
+      "id": -1266,
+      "identifier": "minecraft:calcite_stairs",
+      "displayName": "方解石楼梯"
+    },
+    {
+      "id": -1265,
+      "identifier": "minecraft:snow_brick_wall",
+      "displayName": "雪砖墙"
+    },
+    {
+      "id": -1263,
+      "identifier": "minecraft:snow_brick_slab",
+      "displayName": "雪砖台阶"
+    },
+    {
+      "id": -1262,
+      "identifier": "minecraft:snow_brick_stairs",
+      "displayName": "雪砖楼梯"
+    },
+    {
+      "id": -1261,
+      "identifier": "minecraft:snow_bricks",
+      "displayName": "雪砖"
+    },
+    {
+      "id": -1259,
+      "identifier": "minecraft:packed_ice_brick_wall",
+      "displayName": "浮冰砖墙"
+    },
+    {
+      "id": -1258,
+      "identifier": "minecraft:chiseled_packed_ice",
+      "displayName": "雕纹浮冰"
+    },
+    {
+      "id": -1257,
+      "identifier": "minecraft:packed_ice_brick_stairs",
+      "displayName": "浮冰砖楼梯"
+    },
+    {
+      "id": -1256,
+      "identifier": "minecraft:packed_ice_brick_slab",
+      "displayName": "浮冰砖台阶"
+    },
+    {
+      "id": -1250,
+      "identifier": "minecraft:packed_ice_bricks",
+      "displayName": "浮冰砖"
+    },
+    {
+      "id": -1249,
+      "identifier": "minecraft:brittle_ice",
+      "displayName": "脆冰"
+    },
+    {
+      "id": 303,
+      "identifier": "minecraft:arrow",
+      "displayName": "冰冻之箭",
+      "auxiliaryValue": 48
+    },
+    {
+      "id": 303,
+      "identifier": "minecraft:arrow",
+      "displayName": "冰冻之箭（延长版）",
+      "auxiliaryValue": 49
+    },
+    {
+      "id": 430,
+      "identifier": "minecraft:potion",
+      "displayName": "冰冻药水",
+      "auxiliaryValue": 47
+    },
+    {
+      "id": 430,
+      "identifier": "minecraft:potion",
+      "displayName": "冰冻药水（延长版）",
+      "auxiliaryValue": 48
+    },
+    {
+      "id": 571,
+      "identifier": "minecraft:splash_potion",
+      "displayName": "喷溅型冰冻药水",
+      "auxiliaryValue": 47
+    },
+    {
+      "id": 571,
+      "identifier": "minecraft:splash_potion",
+      "displayName": "喷溅型冰冻药水（延长版）",
+      "auxiliaryValue": 48
+    },
+    {
+      "id": 572,
+      "identifier": "minecraft:lingering_potion",
+      "displayName": "滞留型冰冻药水",
+      "auxiliaryValue": 47
+    },
+    {
+      "id": 572,
+      "identifier": "minecraft:lingering_potion",
+      "displayName": "滞留型冰冻药水（延长版）",
+      "auxiliaryValue": 48
+    },
+    {
+      "id": 791,
+      "identifier": "minecraft:frostbite_spawn_egg",
+      "displayName": "冻尸刷怪蛋"
+    },
+    {
+      "id": 839,
+      "identifier": "minecraft:music_disc_flurry",
+      "displayName": "音乐唱片（Flurry）"
+    },
+    {
+      "id": 855,
+      "identifier": "minecraft:ice_ball",
+      "displayName": "冰球"
+    },
+    {
+      "id": 856,
+      "identifier": "minecraft:ice_crystal",
+      "displayName": "冰晶"
+    },
+    {
+      "id": 857,
+      "identifier": "minecraft:icicle",
+      "displayName": "冰锥"
     }
   ]
 }

@@ -32,14 +32,18 @@ internal static class Drop4CatalogTests
         Check(BedrockBiomeCatalog.ColorForId(196) == 0x9ABBDD, "ice cave map color");
         foreach (var (name, color) in new[] {
             ("ice_crystal", 0xB0DAD3u), ("icicle", 0xB9D9ECu), ("brittle_ice", 0xA7C7EAu),
-            ("packed_ice_bricks", 0x8DB4EAu), ("packed_ice_brick_stairs", 0x8DB4EAu),
-            ("packed_ice_brick_slab", 0x8DB4EAu), ("packed_ice_brick_double_slab", 0x8DB4EAu),
-            ("packed_ice_brick_wall", 0x8DB4EAu), ("chiseled_packed_ice", 0x8DB4EAu),
-            ("snow_bricks", 0xF1F6F7u), ("snow_brick_stairs", 0xF1F6F7u),
-            ("snow_brick_slab", 0xF1F6F7u), ("snow_brick_wall", 0xF1F6F7u) })
+            ("packed_ice_bricks", 0xA0A0FFu), ("packed_ice_brick_stairs", 0xA0A0FFu),
+            ("packed_ice_brick_slab", 0xA0A0FFu), ("packed_ice_brick_double_slab", 0xA0A0FFu),
+            ("packed_ice_brick_wall", 0xA0A0FFu), ("chiseled_packed_ice", 0xA0A0FFu),
+            ("snow_bricks", 0xFFFFFFu), ("snow_brick_stairs", 0xFFFFFFu),
+            ("snow_brick_slab", 0xFFFFFFu), ("snow_brick_wall", 0xFFFFFFu),
+            ("snow_brick_double_slab", 0xFFFFFFu), ("calcite_pillar", 0xD1B1A1u),
+            ("polished_calcite_brick_double_slab", 0xD1B1A1u), ("chiseled_soulshale", 0x3A8E8Cu) })
             Check(BedrockBlockMapColorCatalog.RgbHex("minecraft:" + name) == color, "block color: " + name);
         Check(BedrockDataValueCatalog.LegacyBlocks.Count == 256
             && BedrockDataValueCatalog.LegacyBlocks.All(entry => entry.Id <= 255), "modern IDs leaked into legacy block conversion");
+        Check(BedrockDataValueCatalog.Search(BedrockDataValueCatalog.Blocks, "双层台阶").Count(row => row.Id > 255) == 5, "combined double slabs");
+        Check(BedrockDataValueCatalog.Search(BedrockDataValueCatalog.DeepFreezeItems, "430:47").Single().Identifier == "minecraft:potion", "item auxiliary value search");
         Effects();
         Console.WriteLine("Drop 4 passed: entity scan/search, ice cave, material colors, freezing NBT ID/ALL and legacy isolation.");
     }

@@ -1,0 +1,167 @@
+{
+  "commit": "5da555cdbe85316ba56f4bc233fe1076f2af6ea8",
+  "blocks": [
+    {
+      "identifier": "minecraft:calcite_double_slab",
+      "path": "behavior_pack/blocks/calcite_double_slab.block.json",
+      "sha256": "fa9293c3556d2c147d20087d195787689dfd07dc8990263e60d1066b4ec6af32",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:calcite_pillar",
+      "path": "behavior_pack/blocks/calcite_pillar.block.json",
+      "sha256": "7b5eff5b2927a2197cc4deed88249480c1ddf6d0197ca0db1841b6cba161e31c",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:calcite_slab",
+      "path": "behavior_pack/blocks/calcite_slab.block.json",
+      "sha256": "9f5f59087a27f457f308254536d6a554c84e5dc288dfc027c5ccf006ac7bfe99",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:calcite_stairs",
+      "path": "behavior_pack/blocks/calcite_stairs.block.json",
+      "sha256": "139477b234031fb00e1b26eedb41c00cdc3de71db9303d66a16a2192c68bafec",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:calcite_wall",
+      "path": "behavior_pack/blocks/calcite_wall.block.json",
+      "sha256": "a711e85f079980a254b07736ab4c6413fb38190c623d026254732df6d70672b6",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:chiseled_packed_ice",
+      "path": "behavior_pack/blocks/chiseled_packed_ice.block.json",
+      "sha256": "eda142098c6eceff9cbe2cc18d0102824e4f43dd7caa9bf75f5219d4fb0a5f12",
+      "mapColor": "#a0a0ff"
+    },
+    {
+      "identifier": "minecraft:chiseled_soulshale",
+      "path": "behavior_pack/blocks/chiseled_soulshale.block.json",
+      "sha256": "8eacbbdf1eb3e4854fadea4f99c1cb521299bc567f23c0c6a00d616b265b71e4",
+      "mapColor": "#3a8e8c"
+    },
+    {
+      "identifier": "minecraft:packed_ice_brick_double_slab",
+      "path": "behavior_pack/blocks/packed_ice_brick_double_slab.block.json",
+      "sha256": "2412006af4e5781d79e445731598a606e624c248dc747a38bc870be5414014f4",
+      "mapColor": "#a0a0ff"
+    },
+    {
+      "identifier": "minecraft:packed_ice_brick_slab",
+      "path": "behavior_pack/blocks/packed_ice_brick_slab.block.json",
+      "sha256": "6e5c9182de841851ab1db30910da4afa8dbbed677905bf5cef41100cd0ff38e3",
+      "mapColor": "#a0a0ff"
+    },
+    {
+      "identifier": "minecraft:packed_ice_brick_stairs",
+      "path": "behavior_pack/blocks/packed_ice_brick_stairs.block.json",
+      "sha256": "5efcd4fca3f42024938faf31bc1102244b5f92048a9c17eb58dcf8f9c6a7884d",
+      "mapColor": "#a0a0ff"
+    },
+    {
+      "identifier": "minecraft:packed_ice_brick_wall",
+      "path": "behavior_pack/blocks/packed_ice_brick_wall.block.json",
+      "sha256": "943766b651041c6fb9cfa69813dcadda36e19ebad055971ea7c4e85d90f06bbc",
+      "mapColor": "#a0a0ff"
+    },
+    {
+      "identifier": "minecraft:packed_ice_bricks",
+      "path": "behavior_pack/blocks/packed_ice_bricks.block.json",
+      "sha256": "9ed1af2b47d082c0b6d2dc672917b0f392c0c1adbcbdb5c54d21ad5e160215f5",
+      "mapColor": "#a0a0ff"
+    },
+    {
+      "identifier": "minecraft:polished_calcite",
+      "path": "behavior_pack/blocks/polished_calcite.block.json",
+      "sha256": "90ba800a7dde8200caa39d44135906aba862bcbb462c6b78760c5b683e8a0cf3",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:polished_calcite_brick_double_slab",
+      "path": "behavior_pack/blocks/polished_calcite_brick_double_slab.block.json",
+      "sha256": "ed2f6c6eb8fdf5b645432427fe8aca938b53e7df6342706acbb46fd353bb758a",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:polished_calcite_brick_slab",
+      "path": "behavior_pack/blocks/polished_calcite_brick_slab.block.json",
+      "sha256": "44d32a3448b5eae12e000b426c7fc8ef1dd27010f1efa22b0432f732aedf11f0",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:polished_calcite_brick_stairs",
+      "path": "behavior_pack/blocks/polished_calcite_brick_stairs.block.json",
+      "sha256": "07e080db931311e580788d65e2af9cee032a896ae2177aafc84ebd514b3f8067",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:polished_calcite_brick_wall",
+      "path": "behavior_pack/blocks/polished_calcite_brick_wall.block.json",
+      "sha256": "e8196fdda408a088a711638f64a2d2c98db02d369c645372c4c53d5e75dc1174",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:polished_calcite_bricks",
+      "path": "behavior_pack/blocks/polished_calcite_bricks.block.json",
+      "sha256": "36491b269257b91564db36ca44187630824feec187fae57ac7f3cc16ee5c4bfa",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:polished_calcite_double_slab",
+      "path": "behavior_pack/blocks/polished_calcite_double_slab.block.json",
+      "sha256": "995fd3738887df35f1234fce404e782cccaf056f6ca6ea5c8ab312207905517d",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:polished_calcite_slab",
+      "path": "behavior_pack/blocks/polished_calcite_slab.block.json",
+      "sha256": "f50b19bae67cd1d8902039a71eb072fada6bac06701f3ccb1e429089a4a84d6f",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:polished_calcite_stairs",
+      "path": "behavior_pack/blocks/polished_calcite_stairs.block.json",
+      "sha256": "dad7008be45ca9095eff2f578f2f34eb4c8a4460f3d6c574915e096453f85ac8",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:polished_calcite_wall",
+      "path": "behavior_pack/blocks/polished_calcite_wall.block.json",
+      "sha256": "fbf04a34c10c0213c689867794c45067bf70dc299f947b5633bacad9727d93ed",
+      "mapColor": "#d1b1a1"
+    },
+    {
+      "identifier": "minecraft:snow_brick_double_slab",
+      "path": "behavior_pack/blocks/snow_brick_double_slab.block.json",
+      "sha256": "8ea537ea4bf4965fd6955f24edb0cf392a775ea96f83c5626fd89d80f118e139",
+      "mapColor": "#ffffff"
+    },
+    {
+      "identifier": "minecraft:snow_brick_slab",
+      "path": "behavior_pack/blocks/snow_brick_slab.block.json",
+      "sha256": "4f5969691e40569aeb6942968f780caacd4c10e99175957ad05a0578555bff7e",
+      "mapColor": "#ffffff"
+    },
+    {
+      "identifier": "minecraft:snow_brick_stairs",
+      "path": "behavior_pack/blocks/snow_brick_stairs.block.json",
+      "sha256": "5bede0f3257c76972d89fcd904022b12cbb5bd3f0963dc7e635e16104fc96d48",
+      "mapColor": "#ffffff"
+    },
+    {
+      "identifier": "minecraft:snow_brick_wall",
+      "path": "behavior_pack/blocks/snow_brick_wall.block.json",
+      "sha256": "a57df816c7afc46f6300eeeb96460aeb85589ca23fed32acc0c2cda5e92c8701",
+      "mapColor": "#ffffff"
+    },
+    {
+      "identifier": "minecraft:snow_bricks",
+      "path": "behavior_pack/blocks/snow_bricks.block.json",
+      "sha256": "15a65d0cce5ceb176b577f0b9649f4f69004fd1abb503822a89532488b0032e2",
+      "mapColor": "#ffffff"
+    }
+  ]
+}

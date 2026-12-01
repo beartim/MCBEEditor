@@ -22,7 +22,7 @@ public sealed class BedrockDataValueWindow : Window
         Width = 920; Height = 680; MinWidth = 680; MinHeight = 480;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Content = BuildUi();
-        foreach (var name in new[] { "实体 ID", "生物群系 ID", "状态效果 ID", "魔咒 ID", "方块 ID（旧版）", "冰系方块 ID（预览）" }) _category.Items.Add(name);
+        foreach (var name in new[] { "实体 ID", "生物群系 ID", "状态效果 ID", "魔咒 ID", "方块 ID", "物品 ID（至深寒意）" }) _category.Items.Add(name);
         _category.SelectedIndex = 0;
         _category.SelectionChanged += (_, _) => Refresh();
         _search.TextChanged += (_, _) => Refresh();
@@ -39,11 +39,11 @@ public sealed class BedrockDataValueWindow : Window
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180) });
         top.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         _category.Margin = new Thickness(0,0,8,0); top.Children.Add(_category);
-        _search.ToolTip = "搜索十进制/十六进制 ID、名称或 identifier";
         _search.Text = string.Empty; Grid.SetColumn(_search, 1); top.Children.Add(_search); root.Children.Add(top);
 
         _grid.AutoGenerateColumns = false; _grid.IsReadOnly = true; _grid.CanUserAddRows = false; _grid.RowHeaderWidth = 0;
-        _grid.Columns.Add(new DataGridTextColumn { Header = "ID", Binding = new Binding(nameof(BedrockDataValueEntry.Id)), Width = 90 });
+        _grid.Columns.Add(new DataGridTextColumn { Header = "ID", Binding = new Binding(nameof(BedrockDataValueEntry.NumericIdText)),
+            SortMemberPath = nameof(BedrockDataValueEntry.Id), Width = 90 });
         _grid.Columns.Add(new DataGridTextColumn { Header = "HEX", Binding = new Binding(nameof(BedrockDataValueEntry.HexadecimalId)), Width = 95 });
         _grid.Columns.Add(new DataGridTextColumn { Header = "名称", Binding = new Binding(nameof(BedrockDataValueEntry.DisplayName)), Width = 220 });
         _grid.Columns.Add(new DataGridTextColumn { Header = "identifier", Binding = new Binding(nameof(BedrockDataValueEntry.Identifier)), Width = new DataGridLength(1, DataGridLengthUnitType.Star) });
@@ -57,13 +57,16 @@ public sealed class BedrockDataValueWindow : Window
         1 => BedrockDataValueCatalog.Biomes,
         2 => BedrockDataValueCatalog.StatusEffects,
         3 => BedrockDataValueCatalog.Enchantments,
-        4 => BedrockDataValueCatalog.LegacyBlocks,
-        5 => BedrockDataValueCatalog.ModernBlocks,
+        4 => BedrockDataValueCatalog.Blocks,
+        5 => BedrockDataValueCatalog.DeepFreezeItems,
         _ => BedrockDataValueCatalog.Entities
     };
 
     private void Refresh()
     {
+        _search.ToolTip = _category.SelectedIndex == 5
+            ? "搜索十进制或十六进制 ID、ID:附加值、名称或 identifier"
+            : "搜索十进制或十六进制 ID、名称或 identifier";
         var rows = BedrockDataValueCatalog.Search(Source(), _search.Text);
         _grid.ItemsSource = rows;
         _count.Text = $"{rows.Count:N0} 项";

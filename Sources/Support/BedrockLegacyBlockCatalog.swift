@@ -1,5 +1,10 @@
 import Foundation
 
+extension BedrockDataValueCatalog {
+    /// The reference screen combines both formats. Byte-ID storage uses the legacy catalog directly.
+    static let blocks = BedrockLegacyBlockCatalog.blocks + modernBlocks
+}
+
 // ID/reference audit: Bedrock 26.52; official content snapshot v1.26.50.4.
 // Provenance, legacy group labels and fixed data snapshots: Docs/CatalogSync.
 /// Legacy Bedrock block numeric IDs (0...255) and their matching legacy string IDs.

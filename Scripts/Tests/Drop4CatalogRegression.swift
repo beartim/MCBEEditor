@@ -19,15 +19,19 @@ enum Drop4CatalogRegression {
         precondition(BedrockDataValueCatalog.search(BedrockDataValueCatalog.biomes, query: "冰封洞穴").contains { $0.id == 196 }, "ice cave search")
         let colors: [(String, UInt32)] = [
             ("ice_crystal", 0xB0DAD3), ("icicle", 0xB9D9EC), ("brittle_ice", 0xA7C7EA),
-            ("packed_ice_bricks", 0x8DB4EA), ("packed_ice_brick_stairs", 0x8DB4EA),
-            ("packed_ice_brick_slab", 0x8DB4EA), ("packed_ice_brick_double_slab", 0x8DB4EA),
-            ("packed_ice_brick_wall", 0x8DB4EA), ("chiseled_packed_ice", 0x8DB4EA),
-            ("snow_bricks", 0xF1F6F7), ("snow_brick_stairs", 0xF1F6F7),
-            ("snow_brick_slab", 0xF1F6F7), ("snow_brick_wall", 0xF1F6F7) ]
+            ("packed_ice_bricks", 0xA0A0FF), ("packed_ice_brick_stairs", 0xA0A0FF),
+            ("packed_ice_brick_slab", 0xA0A0FF), ("packed_ice_brick_double_slab", 0xA0A0FF),
+            ("packed_ice_brick_wall", 0xA0A0FF), ("chiseled_packed_ice", 0xA0A0FF),
+            ("snow_bricks", 0xFFFFFF), ("snow_brick_stairs", 0xFFFFFF),
+            ("snow_brick_slab", 0xFFFFFF), ("snow_brick_wall", 0xFFFFFF),
+            ("snow_brick_double_slab", 0xFFFFFF), ("calcite_pillar", 0xD1B1A1),
+            ("polished_calcite_brick_double_slab", 0xD1B1A1), ("chiseled_soulshale", 0x3A8E8C) ]
         for (name, color) in colors {
             precondition(BedrockBlockMapColorCatalog.rgbHex(for: "minecraft:" + name) == color, "Drop 4 color: \(name)")
         }
         precondition(BedrockLegacyBlockCatalog.blocks.count == 256 && BedrockLegacyBlockCatalog.blocks.allSatisfy { $0.id <= 255 }, "modern IDs in legacy conversion")
+        precondition(BedrockDataValueCatalog.search(BedrockDataValueCatalog.blocks, query: "双层台阶").filter { $0.id > 255 }.count == 5)
+        precondition(BedrockDataValueCatalog.search(BedrockDataValueCatalog.deepFreezeItems, query: "430:47").first?.identifier == "minecraft:potion")
         let session = WorldSession(), key = Data("~local_player".utf8)
         try session.db.put(BedrockNBTCodec.encode(NBTDocument(rootName: "", root: .compound([
             NBTNamedTag(name: "UniqueID", value: .long(100)), NBTNamedTag(name: "PlayerLevel", value: .int(7)) ]))), for: key)
