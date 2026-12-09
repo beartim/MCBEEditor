@@ -432,6 +432,35 @@ using (var mapDb = new SelfTestWorldDatabase())
 var redWool = NamedState("minecraft:wool", new NbtNamedTag("color", new NbtStringValue("red")));
 Assert(BedrockBlockMapColorCatalog.VariantIdentifier(redWool) == "minecraft:red_wool", "historical palette state resolves render-only colour variant");
 Assert(BedrockBlockMapColorCatalog.ColorFor(redWool) == 0xB02E26, "historical red wool colour");
+Assert(BedrockBlockMapColorCatalog.ColorFor(new(null, 95, 0)) == 0x3A3A3A, "legacy invisible bedrock colour");
+Assert(BedrockBlockMapColorCatalog.ColorFor(new(null, 243, 0)) == 0x6B4B2A, "legacy podzol colour");
+Assert(BedrockBlockMapColorCatalog.ColorFor(new(null, 67, 0)) == BedrockBlockMapColorCatalog.RgbHex("minecraft:cobblestone"), "Bedrock stone_stairs are cobblestone");
+Assert(BedrockBlockMapColorCatalog.RgbHex("minecraft:brick_double_slab") == 0x9B5146, "brick double slab colour");
+Assert(BedrockBlockMapColorCatalog.RgbHex("minecraft:end_stone_brick_slab") == BedrockBlockMapColorCatalog.ColorFor(new(null, 206, 0)), "consistent End brick material");
+
+var darkPrismarineSlab = BedrockBlockMapColorCatalog.RgbHex("minecraft:dark_prismarine_slab");
+Assert(BedrockBlockMapColorCatalog.ColorFor(new(null, 182, 11)) == darkPrismarineSlab, "numeric slab metadata ignores the top-half bit");
+var oldSlab = new BedrockBlockState(new NbtCompoundValue([
+    new("name", new NbtStringValue("minecraft:stone_slab2")), new("Val", new NbtShortValue(11))
+]), null, null);
+Assert(BedrockBlockMapColorCatalog.ColorFor(oldSlab) == darkPrismarineSlab, "val-era palette keeps slab material");
+foreach (var (name, property, value, material) in new[]
+{
+    ("stone_slab", "stone_slab_type", "brick", "brick_block"),
+    ("double_stone_block_slab2", "stone_slab_type_2", "prismarine_dark", "dark_prismarine_slab"),
+    ("stone_slab3", "stone_slab_type_3", "end_stone_brick", "end_stone_brick_slab"),
+    ("stone_block_slab4", "stone_slab_type_4", "mossy_stone_brick", "mossy_stone_brick_slab"),
+    ("cobblestone_wall", "wall_block_type", "red_sandstone", "red_sandstone_wall")
+})
+{
+    var grouped = new BedrockBlockState(new NbtCompoundValue([
+        new("name", new NbtStringValue("minecraft:" + name)),
+        new("states", new NbtCompoundValue([new(property, new NbtStringValue(value))]))
+    ]), null, null);
+    Assert(BedrockBlockMapColorCatalog.ColorFor(grouped) == BedrockBlockMapColorCatalog.RgbHex("minecraft:" + material), "grouped palette colour for " + name);
+}
+Assert(BedrockBlockMapColorCatalog.ColorFor(new(null, 139, 11)) == BedrockBlockMapColorCatalog.RgbHex("minecraft:prismarine_wall"), "numeric prismarine wall colour");
+Assert(BedrockBlockMapColorCatalog.ColorFor(new(null, 191, 14)) == BedrockBlockMapColorCatalog.RgbHex("minecraft:hard_red_stained_glass_pane"), "numeric hardened glass pane colour");
 
 BedrockBlockMapColorCatalog.OverrideProvider = identifier => identifier == "minecraft:stone" ? 0x123456u : null;
 Assert(BedrockBlockMapColorCatalog.ColorFor(NamedState("minecraft:stone")) == 0x123456, "external colour override uses original identifier");

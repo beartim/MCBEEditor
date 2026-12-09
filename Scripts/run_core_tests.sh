@@ -3550,7 +3550,7 @@ grep -q 'enum BedrockLegacyBlockCatalog' "$ROOT/Sources/Support/BedrockLegacyBlo
   echo 'error: legacy numeric block ID catalog is missing' >&2
   exit 1
 }
-grep -qF 'entries: BedrockDataValueCatalog.blocks' "$ROOT/Sources/UI/WorldToolsViewController.swift" || {
+grep -qF 'entries: BedrockLegacyBlockCatalog.blocks' "$ROOT/Sources/UI/WorldToolsViewController.swift" || {
   echo 'error: block data-value list is not connected' >&2
   exit 1
 }
@@ -3816,9 +3816,9 @@ if not match or '示例：' not in match.group(1):
     raise SystemExit(1)
 PY_CHECK
 done
-grep -qF 'return 6' "$ROOT/Sources/UI/WorldListViewController.swift" && \
-grep -qF 'entries: BedrockDataValueCatalog.blocks' "$ROOT/Sources/UI/WorldListViewController.swift" && \
-grep -qF 'entries: BedrockDataValueCatalog.deepFreezeItems' "$ROOT/Sources/UI/WorldListViewController.swift" || {
+grep -qF 'return 5' "$ROOT/Sources/UI/WorldListViewController.swift" && \
+grep -qF 'entries: BedrockLegacyBlockCatalog.blocks' "$ROOT/Sources/UI/WorldListViewController.swift" && \
+! grep -qF '物品ID（至深寒意）' "$ROOT/Sources/UI/WorldListViewController.swift" || {
   echo 'error: home-page Bedrock block-ID entry is incomplete' >&2
   exit 1
 }

@@ -78,6 +78,21 @@ public static class BedrockBlockMapColorCatalog
         ("green", 13), ("red", 14), ("black", 15), ("white", 0)
     ];
 
+    // The index is the legacy data value. These strings also occur in NBT palette states.
+    private static readonly string[][] SlabMaterials =
+    [
+        ["smooth_stone", "sandstone", "wood", "cobblestone", "brick", "stone_brick", "quartz", "nether_brick"],
+        ["red_sandstone", "purpur", "prismarine_rough", "prismarine_dark", "prismarine_brick", "mossy_cobblestone", "smooth_sandstone", "red_nether_brick"],
+        ["end_stone_brick", "smooth_red_sandstone", "polished_andesite", "andesite", "diorite", "polished_diorite", "granite", "polished_granite"],
+        ["mossy_stone_brick", "smooth_quartz", "stone", "cut_sandstone", "cut_red_sandstone"]
+    ];
+
+    private static readonly string[] WallMaterials =
+    [
+        "cobblestone", "mossy_cobblestone", "granite", "diorite", "andesite", "sandstone", "brick",
+        "stone_brick", "mossy_stone_brick", "nether_brick", "end_brick", "prismarine", "red_sandstone", "red_nether_brick"
+    ];
+
     public static uint ColorFor(BedrockBlockState? state)
     {
         if (state is null) return AirRgb;
@@ -85,9 +100,13 @@ public static class BedrockBlockMapColorCatalog
         var external = OverrideProvider?.Invoke(original);
         if (external.HasValue) return external.Value;
 
+        var historicalData = state.Nbt?.IntValue("val") ?? state.Nbt?.IntValue("Val");
+        byte? historicalValue = historicalData is >= 0 and <= byte.MaxValue ? (byte)historicalData.Value : null;
+        var id = state.LegacyId ?? (historicalValue.HasValue ? BedrockLegacyBlockCatalog.NumericIdForIdentifier(original) : null);
+        var data = state.LegacyData ?? historicalValue;
         var variant = VariantIdentifier(state);
-        return RgbHex(variant, state.LegacyId, state.LegacyData)
-               ?? RgbHex(original, state.LegacyId, state.LegacyData)
+        return RgbHex(variant, id, data)
+               ?? RgbHex(original, id, data)
                ?? FallbackRgb(original);
     }
 
@@ -113,13 +132,7 @@ public static class BedrockBlockMapColorCatalog
     {
         var name = Normalized(identifier);
         if (IsAir(name)) return AirRgb;
-        if (legacyId is ushort id)
-        {
-            var variant = LegacyVariantRgb(id, legacyData ?? 0);
-            if (variant.HasValue) return variant;
-            var baseColor = LegacyBaseRgb(id);
-            if (baseColor.HasValue) return baseColor;
-        }
+        if (legacyId is ushort id && LegacyVariantRgb(id, legacyData ?? 0) is uint legacyVariant) return legacyVariant;
 
         if (IsWater(name)) return 0x337CCB;
         if (IsLava(name)) return 0xF05A19;
@@ -216,10 +229,10 @@ public static class BedrockBlockMapColorCatalog
         if (name.EndsWith(":clay", StringComparison.Ordinal)) return 0x9AA6B1;
         if (name.Contains("gravel")) return 0x77716D;
 
-        // These three engine-defined blocks use editor swatches.
-        if (name == "minecraft:ice_crystal") return 0xB0DAD3;
-        if (name == "minecraft:icicle") return 0xB9D9EC;
-        if (name == "minecraft:brittle_ice") return 0xA7C7EA;
+        // Representative opaque-pixel averages from the vanilla textures.
+        if (name == "minecraft:ice_crystal") return 0xA5C4FC;
+        if (name == "minecraft:icicle") return 0x9EBCF8;
+        if (name == "minecraft:brittle_ice") return 0x92B7FD;
         // Map colors from the Deep Freeze behavior pack.
         if (name.StartsWith("minecraft:packed_ice_brick", StringComparison.Ordinal) || name == "minecraft:chiseled_packed_ice") return 0xA0A0FF;
         if (name.StartsWith("minecraft:snow_brick", StringComparison.Ordinal)) return 0xFFFFFF;
@@ -256,6 +269,7 @@ public static class BedrockBlockMapColorCatalog
             return 0x5E9B8B;
         }
         if (name.Contains("cobblestone")) return 0x686868;
+        if (name.StartsWith("minecraft:end_stone_brick", StringComparison.Ordinal)) return 0xD0D18F;
         if (ContainsAny(name, "stone_brick", "stonebrick")) return 0x777777;
 
         if (name.Contains("_ore"))
@@ -324,7 +338,8 @@ public static class BedrockBlockMapColorCatalog
         if (name.Contains("sea_lantern")) return 0xC8DED2;
         if (name.Contains("resin")) return 0xC65F2C;
 
-        if ((name is "minecraft:brick_block" or "minecraft:bricks") || ContainsAny(name, ":brick_stairs", ":brick_slab", ":brick_wall")) return 0x9B5146;
+        if ((name is "minecraft:brick_block" or "minecraft:bricks" or "minecraft:brick_double_slab")
+            || ContainsAny(name, ":brick_stairs", ":brick_slab", ":brick_wall")) return 0x9B5146;
 
         if (name.Contains("redstone_lamp")) return name.Contains("lit_") ? 0xB06F32u : 0x6B4530u;
         if (name.Contains("tnt")) return 0xB94A3F;
@@ -378,9 +393,24 @@ public static class BedrockBlockMapColorCatalog
         var path = name["minecraft:".Length..];
         string? Value(string key) => properties.TryGetValue(key, out var value) ? value : null;
         static string Block(string path) => "minecraft:" + path;
+        string Material(string key, string[] materials)
+        {
+            var type = Value(key);
+            return type is not null && materials.Contains(type) ? MaterialIdentifier(type) : name;
+        }
 
         switch (path)
         {
+            case "stone_slab": case "double_stone_slab": case "stone_block_slab": case "double_stone_block_slab":
+                return Material("stone_slab_type", SlabMaterials[0]);
+            case "stone_slab2": case "double_stone_slab2": case "stone_block_slab2": case "double_stone_block_slab2":
+                return Material("stone_slab_type_2", SlabMaterials[1]);
+            case "stone_slab3": case "double_stone_slab3": case "stone_block_slab3": case "double_stone_block_slab3":
+                return Material("stone_slab_type_3", SlabMaterials[2]);
+            case "stone_slab4": case "double_stone_slab4": case "stone_block_slab4": case "double_stone_block_slab4":
+                return Material("stone_slab_type_4", SlabMaterials[3]);
+            case "cobblestone_wall":
+                return Material("wall_block_type", WallMaterials);
             case "wool": case "carpet": case "concrete": case "concretepowder": case "concrete_powder":
             case "stained_glass": case "stained_glass_pane": case "hard_stained_glass": case "hard_stained_glass_pane":
             case "stained_hardened_clay": case "shulker_box":
@@ -437,6 +467,17 @@ public static class BedrockBlockMapColorCatalog
         return name;
     }
 
+    private static string MaterialIdentifier(string material) => material switch
+    {
+        "wood" => "minecraft:planks",
+        "brick" => "minecraft:brick_block",
+        "end_brick" or "end_stone_brick" => "minecraft:end_stone_bricks",
+        "prismarine_rough" => "minecraft:prismarine",
+        "prismarine_dark" => "minecraft:dark_prismarine",
+        "prismarine_brick" => "minecraft:prismarine_bricks",
+        _ => "minecraft:" + material
+    };
+
     private static uint? SpecialSemanticRgb(string name)
     {
         var exact = name switch
@@ -444,9 +485,10 @@ public static class BedrockBlockMapColorCatalog
             "minecraft:ender_chest" => 0x234342u,
             "minecraft:crying_obsidian" => 0x35234Fu,
             "minecraft:respawn_anchor" => 0x40314Fu,
-            "minecraft:end_bricks" or "minecraft:end_stone_bricks" => 0xD0D18Fu,
+            "minecraft:end_bricks" or "minecraft:end_brick_stairs" => 0xD0D18Fu,
             "minecraft:chorus_flower" => 0xA565A0u,
             "minecraft:sunflower" or "minecraft:sun_flower" => 0xE2B93Bu,
+            "minecraft:stone_stairs" => 0x686868u, // Bedrock's cobblestone stairs.
             "minecraft:redstone_wire" => 0xA32222u,
             "minecraft:redstone_torch" => 0xC53A2Fu,
             "minecraft:unlit_redstone_torch" => 0x68302Bu,
@@ -595,8 +637,10 @@ public static class BedrockBlockMapColorCatalog
             175 => LegacyDoublePlantRgb(meta),
             202 => (meta & 1) == 0 ? 0xD94A3Au : 0x55B95Bu,
             204 => (meta & 1) == 0 ? 0x4B73D1u : 0x9B5BC2u,
-            35 or 160 or 171 or 218 or 236 or 237 or 241 or 254 => LegacyDyedRgb(id, meta),
-            43 or 44 => (meta & 0x07) switch { 1 => 0xD9C58Bu, 2 => 0x8B6336u, 3 => 0x686868u, 4 => 0x9B5146u, 5 => 0x777777u, 6 => 0xD7D4CBu, 7 => 0x4A1E25u, _ => 0x777777u },
+            35 or 160 or 171 or 191 or 218 or 236 or 237 or 241 or 254 => LegacyDyedRgb(id, meta),
+            43 or 44 => RgbHex(MaterialIdentifier(SlabMaterials[0][meta & 0x07])),
+            181 or 182 => RgbHex(MaterialIdentifier(SlabMaterials[1][meta & 0x07])),
+            139 when meta < WallMaterials.Length => RgbHex(MaterialIdentifier(WallMaterials[meta])),
             159 => TerracottaRgb[meta],
             168 => meta switch { 1 => 0x335B51u, 2 => 0x63A89Au, _ => 0x5E9B8Bu },
             19 => meta == 1 ? 0x9E9B3Fu : 0xC9BC3Bu,
@@ -609,32 +653,10 @@ public static class BedrockBlockMapColorCatalog
     private static uint LegacyDyedRgb(ushort id, int meta)
     {
         var baseColor = DyeRgb[meta];
-        if (id is 160 or 241 or 254) return Blend(baseColor, 0xE8F1F2, 24);
+        if (id is 160 or 191 or 241 or 254) return Blend(baseColor, 0xE8F1F2, 24);
         if (id == 237) return Blend(baseColor, 0xC8C8C8, 10);
         return baseColor;
     }
-
-    private static uint? LegacyBaseRgb(ushort id) => id switch
-    {
-        0 => AirRgb, 1 => 0x777777u, 2 => 0x5E9B3Bu, 3 => 0x76502Bu, 4 => 0x686868u,
-        5 => 0x9B743Fu, 7 => 0x3A3A3Au, 8 or 9 => 0x337CCBu, 10 or 11 => 0xF05A19u,
-        12 => 0xDEC98Au, 13 => 0x77716Du, 14 => 0x837C63u, 15 => 0x85807Au, 16 => 0x5C5C5Cu,
-        17 => 0x9B743Fu, 18 => 0x3F7D32u, 19 => 0xC9BC3Bu, 20 => 0xD6E9ECu, 21 => 0x626B7Du,
-        22 => 0x3459A8u, 24 => 0xD9C58Bu, 30 => 0xD9D9D9u, 35 => 0xF4F4F4u, 37 => 0xE0C83Eu,
-        38 => 0xB94A4Au, 41 => 0xE5BE32u, 42 => 0xC8C5BCu, 43 or 44 => 0x777777u,
-        45 => 0x9B5146u, 46 => 0xB94A3Fu, 47 => 0x795533u, 48 => 0x5E7157u, 49 => 0x241B35u,
-        50 => 0xD39A43u, 52 => 0x3F4B48u, 54 => 0x8B5A2Bu, 56 => 0x698080u, 57 => 0x53C8C2u,
-        58 => 0x79502Fu, 60 => 0x76502Bu, 61 or 62 => 0x666666u, 65 => 0x8B6336u, 67 => 0x686868u,
-        73 or 74 => 0x765F5Eu, 78 or 80 => 0xF1F6F7u, 79 => 0xB6D7F2u, 81 => 0x3F7F3Cu,
-        82 => 0x9AA6B1u, 85 => 0x8B6336u, 86 => 0xC87525u, 87 => 0x6E2B2Bu, 88 => 0x544034u,
-        89 => 0xD89B4Bu, 91 => 0xD98B28u, 95 => 0xD6E9ECu, 98 => 0x777777u, 103 => 0x76A83Du,
-        110 => 0x705A6Au, 112 => 0x4A1E25u, 121 => 0xD5D69Au, 129 => 0x687D6Bu,
-        133 => 0x32B85Au, 152 => 0xB52A24u, 155 => 0xD7D4CBu, 159 => 0x985E4Bu,
-        168 => 0x5E9B8Bu, 169 => 0xC8DED2u, 172 => 0x985E4Bu, 173 => 0x303030u,
-        174 => 0x8DB4EAu, 179 => 0xB96A39u, 201 or 202 => 0xA86F9Eu, 206 => 0xD5D69Au,
-        213 => 0xA44720u, 216 => 0xD8D2B7u, 236 => 0xB98168u, 243 => 0x76502Bu,
-        _ => null
-    };
 
     private static uint? FlowerRgb(string name) => name switch
     {

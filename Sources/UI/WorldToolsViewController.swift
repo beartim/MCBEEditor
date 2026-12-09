@@ -45,7 +45,7 @@ final class WorldToolsViewController: UITableViewController {
     override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
         switch section {
         case 0: return infoRows.count
-        case 1: return 6
+        case 1: return 5
         case 2: return 3
         case 3, 4: return 1
         default: return 0
@@ -94,8 +94,7 @@ final class WorldToolsViewController: UITableViewController {
                 ("生物群系ID", "生物群系数字 ID、名称与颜色图标"),
                 ("状态效果ID", "状态效果数字 ID、名称与十六进制值"),
                 ("魔咒ID", "魔咒数字 ID、名称与十六进制值"),
-                ("方块ID", "旧版方块与至深寒意方块的数字 ID 和标识符"),
-                ("物品ID（至深寒意）", "物品数字 ID 和标识符，药水与箭另列附加值")
+                ("方块ID", "旧版数字 ID（0–255）、字符串 ID 与十六进制值")
             ]
             cell.textLabel?.text = rows[indexPath.row].0
             cell.detailTextLabel?.text = rows[indexPath.row].1
@@ -178,9 +177,7 @@ final class WorldToolsViewController: UITableViewController {
         case 3:
             controller = BedrockDataValueListViewController(title: "魔咒 ID", entries: BedrockDataValueCatalog.enchantments)
         case 4:
-            controller = BedrockDataValueListViewController(title: "方块 ID", entries: BedrockDataValueCatalog.blocks)
-        case 5:
-            controller = BedrockDataValueListViewController(title: "物品 ID（至深寒意）", entries: BedrockDataValueCatalog.deepFreezeItems)
+            controller = BedrockDataValueListViewController(title: "方块 ID", entries: BedrockLegacyBlockCatalog.blocks)
         default:
             return
         }

@@ -33,6 +33,19 @@ enum BedrockBlockMapColorCatalog {
         ("green", 13), ("red", 14), ("black", 15), ("white", 0)
     ]
 
+    // The index is the legacy data value. These strings also occur in NBT palette states.
+    private static let slabMaterials: [[String]] = [
+        ["smooth_stone", "sandstone", "wood", "cobblestone", "brick", "stone_brick", "quartz", "nether_brick"],
+        ["red_sandstone", "purpur", "prismarine_rough", "prismarine_dark", "prismarine_brick", "mossy_cobblestone", "smooth_sandstone", "red_nether_brick"],
+        ["end_stone_brick", "smooth_red_sandstone", "polished_andesite", "andesite", "diorite", "polished_diorite", "granite", "polished_granite"],
+        ["mossy_stone_brick", "smooth_quartz", "stone", "cut_sandstone", "cut_red_sandstone"]
+    ]
+
+    private static let wallMaterials = [
+        "cobblestone", "mossy_cobblestone", "granite", "diorite", "andesite", "sandstone", "brick",
+        "stone_brick", "mossy_stone_brick", "nether_brick", "end_brick", "prismarine", "red_sandstone", "red_nether_brick"
+    ]
+
     static func isAir(_ identifier: String) -> Bool {
         BedrockBlockIdentifier.isAir(identifier)
     }
@@ -169,10 +182,10 @@ enum BedrockBlockMapColorCatalog {
         if name.contains("gravel") { return 0x77716D }
 
         // Snow and ice.
-        // These three engine-defined blocks use editor swatches.
-        if name == "minecraft:ice_crystal" { return 0xB0DAD3 }
-        if name == "minecraft:icicle" { return 0xB9D9EC }
-        if name == "minecraft:brittle_ice" { return 0xA7C7EA }
+        // Representative opaque-pixel averages from the vanilla textures.
+        if name == "minecraft:ice_crystal" { return 0xA5C4FC }
+        if name == "minecraft:icicle" { return 0x9EBCF8 }
+        if name == "minecraft:brittle_ice" { return 0x92B7FD }
         // Map colors from the Deep Freeze behavior pack.
         if name.hasPrefix("minecraft:packed_ice_brick") || name == "minecraft:chiseled_packed_ice" { return 0xA0A0FF }
         if name.hasPrefix("minecraft:snow_brick") { return 0xFFFFFF }
@@ -209,6 +222,7 @@ enum BedrockBlockMapColorCatalog {
             return 0x5E9B8B
         }
         if name.contains("cobblestone") { return 0x686868 }
+        if name.hasPrefix("minecraft:end_stone_brick") { return 0xD0D18F }
         if name.contains("stone_brick") || name.contains("stonebrick") { return 0x777777 }
 
         // Ores should resemble their host block in normal surface mode.  X-ray mode has a
@@ -284,7 +298,7 @@ enum BedrockBlockMapColorCatalog {
         if name.contains("resin") { return 0xC65F2C }
 
         // Brick must be near the end: many unrelated material names contain "brick".
-        if name == "minecraft:brick_block" || name == "minecraft:bricks" || name.contains(":brick_stairs")
+        if name == "minecraft:brick_block" || name == "minecraft:bricks" || name == "minecraft:brick_double_slab" || name.contains(":brick_stairs")
             || name.contains(":brick_slab") || name.contains(":brick_wall") {
             return 0x9B5146
         }
@@ -328,9 +342,10 @@ enum BedrockBlockMapColorCatalog {
         case "minecraft:ender_chest": return 0x234342
         case "minecraft:crying_obsidian": return 0x35234F
         case "minecraft:respawn_anchor": return 0x40314F
-        case "minecraft:end_bricks", "minecraft:end_stone_bricks": return 0xD0D18F
+        case "minecraft:end_bricks", "minecraft:end_brick_stairs": return 0xD0D18F
         case "minecraft:chorus_flower": return 0xA565A0
         case "minecraft:sunflower", "minecraft:sun_flower": return 0xE2B93B
+        case "minecraft:stone_stairs": return 0x686868 // Bedrock's cobblestone stairs.
 
         // Redstone: these all used to become generic stone/torch colours.
         case "minecraft:redstone_wire": return 0xA32222
@@ -541,22 +556,15 @@ enum BedrockBlockMapColorCatalog {
         case 175: return legacyDoublePlantRGB(meta: meta)
         case 202: return (meta & 0x01) == 0 ? 0xD94A3A : 0x55B95B // red / green torch
         case 204: return (meta & 0x01) == 0 ? 0x4B73D1 : 0x9B5BC2 // blue / purple torch
-        case 35, 160, 171, 218, 236, 237, 241, 254:
+        case 35, 160, 171, 191, 218, 236, 237, 241, 254:
             let base = dyeRGB[meta]
-            if id == 160 || id == 241 || id == 254 { return blend(base, with: 0xE8F1F2, percentSecond: 24) }
+            if id == 160 || id == 191 || id == 241 || id == 254 { return blend(base, with: 0xE8F1F2, percentSecond: 24) }
             if id == 237 { return blend(base, with: 0xC8C8C8, percentSecond: 10) }
             return base
-        case 43, 44:
-            switch meta & 0x07 {
-            case 1: return 0xD9C58B
-            case 2: return 0x8B6336
-            case 3: return 0x686868
-            case 4: return 0x9B5146
-            case 5: return 0x777777
-            case 6: return 0xD7D4CB
-            case 7: return 0x4A1E25
-            default: return 0x777777
-            }
+        case 43, 44: return rgbHex(for: materialIdentifier(slabMaterials[0][meta & 0x07]))
+        case 181, 182: return rgbHex(for: materialIdentifier(slabMaterials[1][meta & 0x07]))
+        case 139 where meta < wallMaterials.count:
+            return rgbHex(for: materialIdentifier(wallMaterials[meta]))
         case 159: return terracottaRGB[meta]
         case 168:
             switch meta {
@@ -677,8 +685,22 @@ enum BedrockBlockMapColorCatalog {
         let path = String(name.dropFirst("minecraft:".count))
         func value(_ key: String) -> String? { properties[key]?.lowercased() }
         func block(_ path: String) -> String { "minecraft:" + path }
+        func material(_ key: String, in materials: [String]) -> String {
+            guard let type = value(key), materials.contains(type) else { return name }
+            return materialIdentifier(type)
+        }
 
         switch path {
+        case "stone_slab", "double_stone_slab", "stone_block_slab", "double_stone_block_slab":
+            return material("stone_slab_type", in: slabMaterials[0])
+        case "stone_slab2", "double_stone_slab2", "stone_block_slab2", "double_stone_block_slab2":
+            return material("stone_slab_type_2", in: slabMaterials[1])
+        case "stone_slab3", "double_stone_slab3", "stone_block_slab3", "double_stone_block_slab3":
+            return material("stone_slab_type_3", in: slabMaterials[2])
+        case "stone_slab4", "double_stone_slab4", "stone_block_slab4", "double_stone_block_slab4":
+            return material("stone_slab_type_4", in: slabMaterials[3])
+        case "cobblestone_wall":
+            return material("wall_block_type", in: wallMaterials)
         case "wool", "carpet", "concrete", "concretepowder", "concrete_powder",
              "stained_glass", "stained_glass_pane", "hard_stained_glass",
              "hard_stained_glass_pane", "stained_hardened_clay", "shulker_box":
@@ -729,6 +751,18 @@ enum BedrockBlockMapColorCatalog {
         default: break
         }
         return name
+    }
+
+    private static func materialIdentifier(_ material: String) -> String {
+        switch material {
+        case "wood": return "minecraft:planks"
+        case "brick": return "minecraft:brick_block"
+        case "end_brick", "end_stone_brick": return "minecraft:end_stone_bricks"
+        case "prismarine_rough": return "minecraft:prismarine"
+        case "prismarine_dark": return "minecraft:dark_prismarine"
+        case "prismarine_brick": return "minecraft:prismarine_bricks"
+        default: return "minecraft:" + material
+        }
     }
 
     private static func woodRGB(speciesIndex: Int) -> UInt32 {

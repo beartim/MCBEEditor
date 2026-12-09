@@ -134,6 +134,29 @@ struct Main {
         precondition(color("minecraft:colored_torch_bp", 204, 0) == 0x4B73D1)
         precondition(color("minecraft:colored_torch_bp", 204, 1) == 0x9B5BC2)
 
+        // Numeric metadata, grouped palette states and split identifiers keep the same material.
+        precondition(color("minecraft:stone_stairs") == color("minecraft:cobblestone"))
+        precondition(color("minecraft:brick_double_slab") == color("minecraft:brick_block"))
+        precondition(color("minecraft:podzol", 243, 0) == 0x6B4B2A)
+        precondition(color("minecraft:end_stone_brick_slab") == color("minecraft:end_bricks", 206, 0))
+        precondition(color("minecraft:end_brick_stairs") == color("minecraft:end_stone_brick_wall"))
+        precondition(color("minecraft:hard_stained_glass_pane", 191, 14) == color("minecraft:hard_red_stained_glass_pane"))
+        for (name, property, value, material) in [
+            ("stone_slab", "stone_slab_type", "brick", "brick_block"),
+            ("double_stone_block_slab2", "stone_slab_type_2", "prismarine_dark", "dark_prismarine_slab"),
+            ("stone_slab3", "stone_slab_type_3", "end_stone_brick", "end_stone_brick_slab"),
+            ("stone_block_slab4", "stone_slab_type_4", "mossy_stone_brick", "mossy_stone_brick_slab"),
+            ("cobblestone_wall", "wall_block_type", "red_sandstone", "red_sandstone_wall")
+        ] {
+            let variant = BedrockBlockMapColorCatalog.variantIdentifier(
+                for: "minecraft:" + name, properties: [property: value])
+            precondition(color(variant) == color("minecraft:" + material), "Wrong material for \(name)")
+        }
+        precondition(color("minecraft:stone_slab2", 182, 3) == color("minecraft:dark_prismarine_slab"))
+        precondition(color("minecraft:stone_slab2", 182, 11) == color("minecraft:dark_prismarine_slab"))
+        precondition(color("minecraft:double_stone_slab2", 181, 5) == color("minecraft:mossy_cobblestone_slab"))
+        precondition(color("minecraft:cobblestone_wall", 139, 11) == color("minecraft:prismarine_wall"))
+
         // Distinct newer families should never fall back to identifier-hash colours.
         let representativeModernBlocks = [
             "minecraft:ender_chest", "minecraft:trapped_chest", "minecraft:barrel",
@@ -224,7 +247,7 @@ swiftc -parse-as-library \
 
 # Guard the exact problems that motivated this audit against rule-order regressions.
 grep -Fq 'case "minecraft:ender_chest": return 0x234342' "$ROOT/Sources/Chunk/BedrockBlockMapColorCatalog.swift"
-grep -Fq 'case 35, 160, 171, 218, 236, 237, 241, 254:' "$ROOT/Sources/Chunk/BedrockBlockMapColorCatalog.swift"
+grep -Fq 'case 35, 160, 171, 191, 218, 236, 237, 241, 254:' "$ROOT/Sources/Chunk/BedrockBlockMapColorCatalog.swift"
 if grep -Fq 'case 35, 95,' "$ROOT/Sources/Chunk/BedrockBlockMapColorCatalog.swift"; then
   echo 'error: invisibleBedrock was reintroduced into the stained/dyed legacy family' >&2
   exit 1
